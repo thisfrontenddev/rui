@@ -1,0 +1,16 @@
+add_library(NightUI SHARED
+    src/Main.cpp
+)
+
+target_include_directories(NightUI PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+target_link_libraries(NightUI PRIVATE
+    RED4ext.SDK
+)
+
+set_target_properties(NightUI PROPERTIES
+    OUTPUT_NAME "NightUI"
+    SUFFIX ".dll"
+)
