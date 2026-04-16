@@ -1,6 +1,13 @@
 import Codeware.UI.*
 
 // =============================================================================
+// Native function declarations — implemented in C++ RED4ext plugin
+// =============================================================================
+
+native func NightUIRenderPage(parentWidget: wref<inkWidget>, modName: String, pageName: String) -> Bool;
+native func NightUIGetModEntryPage(modName: String) -> String;
+
+// =============================================================================
 // NightUI Framework — Config-driven tab injection
 // =============================================================================
 
@@ -93,66 +100,28 @@ protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
     return result;
 }
 
-// --- Render content programmatically (will be replaced by C++ .inkx renderer) ---
+// --- Render content via C++ .inkx renderer ---
 
 @addMethod(SubMenuPanelLogicController)
 private func RenderNightUIContent(parent: ref<inkCompoundWidget>) {
-    let content = new inkVerticalPanel();
-    content.SetAnchor(inkEAnchor.Centered);
-    content.SetAnchorPoint(new Vector2(0.5, 0.5));
-    content.SetFitToContent(true);
-    content.SetChildMargin(new inkMargin(0.0, 16.0, 0.0, 0.0));
-    content.Reparent(parent);
+    let modName = "NightUITest";
+    let entryPage = NightUIGetModEntryPage(modName);
+    if StrLen(entryPage) == 0 {
+        entryPage = "main";
+    }
 
-    let title = new inkText();
-    title.SetText("NIGHTUI");
-    title.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily", n"Semi-Bold");
-    title.SetFontSize(56);
-    title.SetLetterCase(textLetterCase.UpperCase);
-    title.SetHorizontalAlignment(textHorizontalAlignment.Center);
-    title.SetStyle(r"base\\gameplay\\gui\\common\\main_colors.inkstyle");
-    title.BindProperty(n"tintColor", n"MainColors.Red");
-    title.Reparent(content);
-
-    let line = new inkRectangle();
-    line.SetSize(new Vector2(500.0, 2.0));
-    line.SetHAlign(inkEHorizontalAlign.Center);
-    line.SetMargin(new inkMargin(0.0, 8.0, 0.0, 8.0));
-    line.SetStyle(r"base\\gameplay\\gui\\common\\main_colors.inkstyle");
-    line.BindProperty(n"tintColor", n"MainColors.Red");
-    line.SetOpacity(0.4);
-    line.Reparent(content);
-
-    let subtitle = new inkText();
-    subtitle.SetText("Declarative UI Framework for Cyberpunk 2077");
-    subtitle.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily", n"Regular");
-    subtitle.SetFontSize(28);
-    subtitle.SetHorizontalAlignment(textHorizontalAlignment.Center);
-    subtitle.SetStyle(r"base\\gameplay\\gui\\common\\main_colors.inkstyle");
-    subtitle.BindProperty(n"tintColor", n"MainColors.Blue");
-    subtitle.Reparent(content);
-
-    let info = new inkText();
-    info.SetText("Tab injected via nightui.yml\nContent rendered programmatically\nNext: .inkx file rendering via C++ bridge");
-    info.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily", n"Regular");
-    info.SetFontSize(20);
-    info.SetHorizontalAlignment(textHorizontalAlignment.Center);
-    info.SetMargin(new inkMargin(0.0, 30.0, 0.0, 0.0));
-    info.SetStyle(r"base\\gameplay\\gui\\common\\main_colors.inkstyle");
-    info.BindProperty(n"tintColor", n"MainColors.White");
-    info.SetOpacity(0.7);
-    info.Reparent(content);
-
-    let version = new inkText();
-    version.SetText("NightUI v0.1.0");
-    version.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily", n"Regular");
-    version.SetFontSize(16);
-    version.SetHorizontalAlignment(textHorizontalAlignment.Center);
-    version.SetMargin(new inkMargin(0.0, 40.0, 0.0, 0.0));
-    version.SetStyle(r"base\\gameplay\\gui\\common\\main_colors.inkstyle");
-    version.BindProperty(n"tintColor", n"MainColors.Blue");
-    version.SetOpacity(0.4);
-    version.Reparent(content);
+    let success = NightUIRenderPage(parent, modName, entryPage);
+    if !success {
+        // Fallback: show error message if .inkx rendering fails
+        let errorText = new inkText();
+        errorText.SetText("NightUI: failed to render " + modName + "/" + entryPage + ".inkx");
+        errorText.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily", n"Regular");
+        errorText.SetFontSize(24);
+        errorText.SetHorizontalAlignment(textHorizontalAlignment.Center);
+        errorText.SetStyle(r"base\\gameplay\\gui\\common\\main_colors.inkstyle");
+        errorText.BindProperty(n"tintColor", n"MainColors.Red");
+        errorText.Reparent(parent);
+    }
 }
 
 // --- Clean up ---

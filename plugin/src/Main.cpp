@@ -57,39 +57,34 @@ static void NativeGetModEntryPage(RED4ext::IScriptable* aContext,
     }
 }
 
-static void RegisterNativeFunctions(RED4ext::v1::PluginHandle aHandle, const RED4ext::v1::Sdk* aSdk)
+// Called by RED4ext after all RTTI types are registered — safe to create functions here
+static void PostRegisterTypes()
 {
     auto* rtti = RED4ext::CRTTISystem::Get();
-    if (!rtti) {
-        aSdk->logger->Error(aHandle, "NightUI: RTTI system not available");
-        return;
-    }
+    RED4ext::CBaseFunction::Flags flags = {.isNative = true, .isStatic = true};
 
     {
         auto* func = RED4ext::CGlobalFunction::Create("NightUIRenderPage", "NightUIRenderPage", &NativeRenderPage);
-        if (func) {
-            func->AddParam("whandle:inkWidget", "parentWidget");
-            func->AddParam("String", "modName");
-            func->AddParam("String", "pageName");
-            func->SetReturnType("Bool");
-            rtti->RegisterFunction(func);
-        } else {
-            aSdk->logger->Error(aHandle, "NightUI: failed to create NightUIRenderPage");
-        }
+        func->flags = flags;
+        func->AddParam("whandle:inkWidget", "parentWidget");
+        func->AddParam("String", "modName");
+        func->AddParam("String", "pageName");
+        func->SetReturnType("Bool");
+        rtti->RegisterFunction(func);
     }
 
     {
         auto* func = RED4ext::CGlobalFunction::Create("NightUIGetModEntryPage", "NightUIGetModEntryPage", &NativeGetModEntryPage);
-        if (func) {
-            func->AddParam("String", "modName");
-            func->SetReturnType("String");
-            rtti->RegisterFunction(func);
-        } else {
-            aSdk->logger->Error(aHandle, "NightUI: failed to create NightUIGetModEntryPage");
-        }
+        func->flags = flags;
+        func->AddParam("String", "modName");
+        func->SetReturnType("String");
+        rtti->RegisterFunction(func);
     }
+}
 
-    aSdk->logger->Info(aHandle, "NightUI: native functions registered");
+static void RegisterTypes()
+{
+    // No custom types to register — NightUI only uses global functions
 }
 
 // =============================================================================
@@ -107,8 +102,13 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle aHandle,
         NightUI::SetSdkContext(aHandle, aSdk);
         aSdk->logger->Info(aHandle, "NightUI v0.1.0 loading...");
         NightUI::NightUISystem::Get().Initialize();
-        // TODO: RegisterNativeFunctions — CGlobalFunction::Create crashes during Load.
-        // Need to investigate proper timing or alternative registration method.
+
+        // Register native functions via RTTI callbacks — they fire later when
+        // the RTTI system is fully initialized (not during Load).
+        auto* rtti = RED4ext::CRTTISystem::Get();
+        rtti->AddRegisterCallback(RegisterTypes);
+        rtti->AddPostRegisterCallback(PostRegisterTypes);
+
         aSdk->logger->Info(aHandle, "NightUI loaded successfully!");
         break;
     }
