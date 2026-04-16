@@ -9,6 +9,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle aHandle,
     {
     case RED4ext::v1::EMainReason::Load:
     {
+        NightUI::SetSdkContext(aHandle, aSdk);
         aSdk->logger->Info(aHandle, "NightUI v0.1.0 loading...");
         NightUI::NightUISystem::Get().Initialize();
         aSdk->logger->Info(aHandle, "NightUI loaded successfully!");

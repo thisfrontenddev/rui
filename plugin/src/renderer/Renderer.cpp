@@ -76,6 +76,183 @@ void SetWidgetName(RED4ext::IScriptable* widget, const std::string& name) {
     nameProp->SetValue(widget, &cname);
 }
 
+// ---------------------------------------------------------------------------
+// Attribute helpers
+// ---------------------------------------------------------------------------
+
+// Set inkWidget visibility
+void SetVisible(RED4ext::IScriptable* widget, bool visible) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti->GetClass("inkWidget");
+    if (!cls) return;
+    auto* func = cls->GetFunction("SetVisible");
+    if (!func) return;
+
+    RED4ext::StackArgs_t args;
+    args.emplace_back(rtti->GetType("Bool"), &visible);
+    RED4ext::ExecuteFunction(widget, func, nullptr, args);
+}
+
+// Set inkWidget opacity
+void SetOpacity(RED4ext::IScriptable* widget, float opacity) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti->GetClass("inkWidget");
+    if (!cls) return;
+    auto* func = cls->GetFunction("SetOpacity");
+    if (!func) return;
+
+    RED4ext::StackArgs_t args;
+    args.emplace_back(rtti->GetType("Float"), &opacity);
+    RED4ext::ExecuteFunction(widget, func, nullptr, args);
+}
+
+// Set inkWidget margin (used for both margin and padding attributes)
+void SetMargin(RED4ext::IScriptable* widget, float left, float top, float right, float bottom) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti->GetClass("inkWidget");
+    if (!cls) return;
+    auto* func = cls->GetFunction("SetMargin");
+    if (!func) return;
+
+    // inkMargin is a struct with 4 floats
+    struct { float left, top, right, bottom; } margin{left, top, right, bottom};
+
+    RED4ext::StackArgs_t args;
+    args.emplace_back(rtti->GetType("inkMargin"), &margin);
+    RED4ext::ExecuteFunction(widget, func, nullptr, args);
+}
+
+// Set child margin on inkCompoundWidget (used for gap attribute)
+void SetChildMargin(RED4ext::IScriptable* widget, float left, float top, float right, float bottom) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti->GetClass("inkCompoundWidget");
+    if (!cls) return;
+    auto* func = cls->GetFunction("SetChildMargin");
+    if (!func) return;
+
+    struct { float left, top, right, bottom; } margin{left, top, right, bottom};
+
+    RED4ext::StackArgs_t args;
+    args.emplace_back(rtti->GetType("inkMargin"), &margin);
+    RED4ext::ExecuteFunction(widget, func, nullptr, args);
+}
+
+// Set font family on inkTextWidget
+void SetFontFamily(RED4ext::IScriptable* widget, const std::string& fontPath, const std::string& fontStyle) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti->GetClass("inkTextWidget");
+    if (!cls) return;
+    auto* func = cls->GetFunction("SetFontFamily");
+    if (!func) return;
+
+    RED4ext::CString path(fontPath.c_str());
+    RED4ext::CName style(fontStyle.c_str());
+
+    RED4ext::StackArgs_t args;
+    args.emplace_back(rtti->GetType("String"), &path);
+    args.emplace_back(rtti->GetType("CName"), &style);
+    RED4ext::ExecuteFunction(widget, func, nullptr, args);
+}
+
+// Set font size on inkTextWidget
+void SetFontSize(RED4ext::IScriptable* widget, int32_t size) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti->GetClass("inkTextWidget");
+    if (!cls) return;
+    auto* func = cls->GetFunction("SetFontSize");
+    if (!func) return;
+
+    RED4ext::StackArgs_t args;
+    args.emplace_back(rtti->GetType("Int32"), &size);
+    RED4ext::ExecuteFunction(widget, func, nullptr, args);
+}
+
+// Set tint color on inkWidget (HDRColor: r, g, b, a floats)
+void SetTintColor(RED4ext::IScriptable* widget, float r, float g, float b, float a) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti->GetClass("inkWidget");
+    if (!cls) return;
+    auto* func = cls->GetFunction("SetTintColor");
+    if (!func) return;
+
+    struct { float r, g, b, a; } color{r, g, b, a};
+
+    RED4ext::StackArgs_t args;
+    args.emplace_back(rtti->GetType("HDRColor"), &color);
+    RED4ext::ExecuteFunction(widget, func, nullptr, args);
+}
+
+// Parse a uniform spacing value (e.g. "8") or log if unsupported format
+float ParseFloat(const std::string& value) {
+    try { return std::stof(value); }
+    catch (...) { return 0.0f; }
+}
+
+int32_t ParseInt(const std::string& value) {
+    try { return std::stoi(value); }
+    catch (...) { return 0; }
+}
+
+// Apply common widget attributes from the AST element
+void ApplyCommonAttributes(RED4ext::IScriptable* widget, const ElementNode& elem, const RenderContext& ctx) {
+    // padding -> SetMargin (ink has no padding, use margin as substitute)
+    if (auto* attr = elem.FindAttr("padding")) {
+        float val = ParseFloat(attr->value.value);
+        SetMargin(widget, val, val, val, val);
+    }
+
+    // margin
+    if (auto* attr = elem.FindAttr("margin")) {
+        float val = ParseFloat(attr->value.value);
+        SetMargin(widget, val, val, val, val);
+    }
+
+    // visible
+    if (auto* attr = elem.FindAttr("visible")) {
+        bool val = (attr->value.value != "false" && attr->value.value != "0");
+        SetVisible(widget, val);
+    }
+
+    // opacity
+    if (auto* attr = elem.FindAttr("opacity")) {
+        float val = ParseFloat(attr->value.value);
+        SetOpacity(widget, val);
+    }
+
+    // gap -> SetChildMargin on compound widgets (VStack/HStack)
+    if (auto* attr = elem.FindAttr("gap")) {
+        float val = ParseFloat(attr->value.value);
+        if (elem.tag == "VStack") {
+            SetChildMargin(widget, 0.0f, 0.0f, 0.0f, val);  // bottom margin = gap
+        } else if (elem.tag == "HStack") {
+            SetChildMargin(widget, 0.0f, 0.0f, val, 0.0f);  // right margin = gap
+        }
+    }
+}
+
+// Apply text-specific attributes from the AST element
+void ApplyTextAttributes(RED4ext::IScriptable* widget, const ElementNode& elem, const RenderContext& ctx) {
+    // Set default font so text is visible
+    SetFontFamily(widget,
+                  "base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily",
+                  "Regular");
+
+    // Default tint color: white so text is visible against dark backgrounds
+    SetTintColor(widget, 1.0f, 1.0f, 1.0f, 1.0f);
+
+    // fontSize attribute
+    if (auto* attr = elem.FindAttr("fontSize")) {
+        int32_t size = ParseInt(attr->value.value);
+        if (size > 0) SetFontSize(widget, size);
+    }
+
+    // style attribute: log for now, full styling system comes later
+    if (auto* attr = elem.FindAttr("style")) {
+        if (ctx.sdk) ctx.sdk->logger->Info(ctx.pluginHandle,
+            ("NightUI: Text style attribute '" + attr->value.value + "' -- styling not yet implemented").c_str());
+    }
+}
+
 // Render a single element node, returns the created widget
 RED4ext::WeakHandle<RED4ext::IScriptable> RenderElement(
     const ElementNode& elem,
@@ -108,9 +285,13 @@ RED4ext::WeakHandle<RED4ext::IScriptable> RenderElement(
         page.idMap[idAttr->value.value] = widgetHandle;
     }
 
-    // Apply attributes
-    // TODO: Apply padding, gap, margin, flex, style, atlas, font, etc.
-    // This is where ThemeManager.ApplyStyle() will be called for color attributes
+    // Apply common attributes (margin/padding, gap, visible, opacity)
+    ApplyCommonAttributes(widget, elem, ctx);
+
+    // Apply text-specific attributes (font, fontSize, tintColor)
+    if (elem.tag == "Text") {
+        ApplyTextAttributes(widget, elem, ctx);
+    }
 
     // Render children
     for (auto& child : elem.children) {

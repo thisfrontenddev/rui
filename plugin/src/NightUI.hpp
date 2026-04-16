@@ -2,10 +2,22 @@
 #include <string>
 #include <unordered_map>
 #include <filesystem>
+#include <RED4ext/RED4ext.hpp>
+#include <RED4ext/Scripting/IScriptable.hpp>
 #include "config/ModConfig.hpp"
 #include "parser/ASTNode.hpp"
 
 namespace NightUI {
+
+// Global SDK context -- set once during Load, used by renderer and logging
+void SetSdkContext(RED4ext::v1::PluginHandle handle, const RED4ext::v1::Sdk* sdk);
+RED4ext::v1::PluginHandle GetPluginHandle();
+const RED4ext::v1::Sdk* GetSdk();
+
+// High-level render entry point callable from redscript bridge
+bool RenderPageIntoWidget(RED4ext::IScriptable* parentWidget,
+                          const std::string& modName,
+                          const std::string& pageName);
 
 struct RegisteredMod {
     ModConfig config;

@@ -1,11 +1,77 @@
 #include "NightUI.hpp"
+#include "renderer/Renderer.hpp"
 #include "parser/Lexer.hpp"
 #include "parser/Parser.hpp"
 #include <fstream>
 #include <sstream>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 namespace NightUI {
 
+// ---------------------------------------------------------------------------
+// Global SDK context
+// ---------------------------------------------------------------------------
+static RED4ext::v1::PluginHandle s_pluginHandle = nullptr;
+static const RED4ext::v1::Sdk* s_sdk = nullptr;
+
+void SetSdkContext(RED4ext::v1::PluginHandle handle, const RED4ext::v1::Sdk* sdk) {
+    s_pluginHandle = handle;
+    s_sdk = sdk;
+}
+
+RED4ext::v1::PluginHandle GetPluginHandle() { return s_pluginHandle; }
+const RED4ext::v1::Sdk* GetSdk()            { return s_sdk; }
+
+// ---------------------------------------------------------------------------
+// RenderPageIntoWidget -- bridge callable from redscript / CET
+// ---------------------------------------------------------------------------
+bool RenderPageIntoWidget(RED4ext::IScriptable* parentWidget,
+                          const std::string& modName,
+                          const std::string& pageName) {
+    if (!parentWidget) return false;
+
+    auto* page = NightUISystem::Get().GetOrParsePage(modName, pageName);
+    if (!page) {
+        if (s_sdk) s_sdk->logger->Warn(s_pluginHandle,
+            ("NightUI: page not found: " + modName + "/" + pageName).c_str());
+        return false;
+    }
+
+    RenderContext ctx{s_pluginHandle, s_sdk};
+    auto result = RenderPage(*page, parentWidget, ctx);
+    return !result.rootWidget.Expired();
+}
+
+// ---------------------------------------------------------------------------
+// Resolve the game root directory from our DLL location
+// DLL is at <game>/red4ext/plugins/NightUI/NightUI.dll  =>  game root is 4 levels up
+// ---------------------------------------------------------------------------
+static std::filesystem::path ResolveGameRoot() {
+#ifdef _WIN32
+    HMODULE hModule = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                       GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       reinterpret_cast<LPCWSTR>(&ResolveGameRoot),
+                       &hModule);
+    if (hModule) {
+        wchar_t path[MAX_PATH];
+        if (GetModuleFileNameW(hModule, path, MAX_PATH) > 0) {
+            // .../red4ext/plugins/NightUI/NightUI.dll  -> go up 4 times
+            auto dllDir = std::filesystem::path(path).parent_path();
+            return dllDir.parent_path().parent_path().parent_path();
+        }
+    }
+#endif
+    // Fallback: assume current working directory is game root
+    return std::filesystem::current_path();
+}
+
+// ---------------------------------------------------------------------------
+// NightUISystem
+// ---------------------------------------------------------------------------
 NightUISystem& NightUISystem::Get() {
     static NightUISystem instance;
     return instance;
@@ -13,7 +79,31 @@ NightUISystem& NightUISystem::Get() {
 
 void NightUISystem::Initialize() {
     if (initialized_) return;
-    // TODO: Scan game mod directories for nightui.yml files
+
+    auto gameRoot = ResolveGameRoot();
+    auto modsDir = gameRoot / "r6" / "nightui";
+
+    int count = 0;
+    std::error_code ec;
+    if (std::filesystem::exists(modsDir, ec)) {
+        for (auto& entry : std::filesystem::directory_iterator(modsDir, ec)) {
+            if (!entry.is_directory(ec)) continue;
+
+            auto configPath = entry.path() / "nightui.yml";
+            if (!std::filesystem::exists(configPath, ec)) continue;
+
+            auto modDir = entry.path().filename().string();
+            if (RegisterMod(modDir, entry.path())) {
+                if (s_sdk) s_sdk->logger->Info(s_pluginHandle,
+                    ("NightUI: registered mod '" + modDir + "'").c_str());
+                ++count;
+            }
+        }
+    }
+
+    if (s_sdk) s_sdk->logger->Info(s_pluginHandle,
+        ("NightUI: auto-scan complete, " + std::to_string(count) + " mod(s) found").c_str());
+
     initialized_ = true;
 }
 
