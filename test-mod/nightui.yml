@@ -1,0 +1,5 @@
+mod: "NightUITest"
+entryPage: "main"
+pages: "ui/pages/"
+inject:
+  type: "hotkey"
