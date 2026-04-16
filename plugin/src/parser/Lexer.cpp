@@ -71,7 +71,7 @@ public:
                 case '<': Emit(TokenType::LAngle, "<"); Advance(); inTag_ = true; continue;
                 case '>': Emit(TokenType::RAngle, ">"); Advance(); inTag_ = false; MaybeLexTextContent(); continue;
                 case '{': Emit(TokenType::LBrace, "{"); Advance(); braceDepth_++; continue;
-                case '}': Emit(TokenType::RBrace, "}"); Advance(); braceDepth_--; if (braceDepth_ <= 0) { braceDepth_ = 0; MaybeLexTextContent(); } continue;
+                case '}': Emit(TokenType::RBrace, "}"); Advance(); braceDepth_--; if (braceDepth_ < 0) { braceDepth_ = 0; } MaybeLexTextContent(); continue;
                 case '(': Emit(TokenType::LParen, "("); Advance(); continue;
                 case ')': Emit(TokenType::RParen, ")"); Advance(); continue;
                 case '=': Emit(TokenType::Equals, "="); Advance(); continue;
@@ -179,14 +179,14 @@ private:
     // After a > or } at the end of an expression, try to capture text content
     // until we hit < or { (start of next tag or expression)
     void MaybeLexTextContent() {
-        if (inTag_ || braceDepth_ > 0) return;
+        if (inTag_) return;
 
         std::string text;
         int startLine = line_, startCol = col_;
 
         while (!AtEnd()) {
             char c = Peek();
-            if (c == '<' || c == '{') break;
+            if (c == '<' || c == '{' || c == '}') break;
             text += Advance();
         }
 
