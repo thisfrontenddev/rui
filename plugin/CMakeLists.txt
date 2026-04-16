@@ -1,5 +1,9 @@
 add_library(NightUI SHARED
     src/Main.cpp
+    src/NightUI.cpp
+    src/parser/Lexer.cpp
+    src/parser/Parser.cpp
+    src/config/ModConfig.cpp
 )
 
 target_include_directories(NightUI PRIVATE

@@ -1,4 +1,5 @@
 #include <RED4ext/RED4ext.hpp>
+#include "NightUI.hpp"
 
 RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle aHandle,
                                          RED4ext::v1::EMainReason aReason,
@@ -9,12 +10,14 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle aHandle,
     case RED4ext::v1::EMainReason::Load:
     {
         aSdk->logger->Info(aHandle, "NightUI v0.1.0 loading...");
+        NightUI::NightUISystem::Get().Initialize();
         aSdk->logger->Info(aHandle, "NightUI loaded successfully!");
         break;
     }
     case RED4ext::v1::EMainReason::Unload:
     {
         aSdk->logger->Info(aHandle, "NightUI unloading...");
+        NightUI::NightUISystem::Get().Shutdown();
         break;
     }
     }
