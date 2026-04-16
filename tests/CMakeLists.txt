@@ -1,5 +1,7 @@
 add_executable(NightUITests
     test_main.cpp
+    test_lexer.cpp
+    ../plugin/src/parser/Lexer.cpp
 )
 
 target_include_directories(NightUITests PRIVATE
