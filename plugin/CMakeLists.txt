@@ -6,6 +6,7 @@ add_library(NightUI SHARED
     src/config/ModConfig.cpp
     src/renderer/Renderer.cpp
     src/renderer/ThemeManager.cpp
+    src/runtime/InputManager.cpp
 )
 
 target_include_directories(NightUI PRIVATE
