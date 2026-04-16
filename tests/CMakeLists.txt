@@ -2,6 +2,7 @@ add_executable(NightUITests
     test_main.cpp
     test_lexer.cpp
     test_parser.cpp
+    test_observable.cpp
     ../plugin/src/parser/Lexer.cpp
     ../plugin/src/parser/Parser.cpp
 )
