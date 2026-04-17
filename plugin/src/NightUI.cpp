@@ -2,6 +2,7 @@
 #include "renderer/Renderer.hpp"
 #include "parser/Lexer.hpp"
 #include "parser/Parser.hpp"
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 
@@ -145,6 +146,16 @@ bool NightUISystem::Open(const std::string& modName) {
 const RegisteredMod* NightUISystem::GetMod(const std::string& modName) const {
     auto it = mods_.find(modName);
     return it != mods_.end() ? &it->second : nullptr;
+}
+
+std::vector<std::string> NightUISystem::GetModNames() const {
+    std::vector<std::string> names;
+    names.reserve(mods_.size());
+    for (const auto& [name, mod] : mods_) {
+        names.push_back(name);
+    }
+    std::sort(names.begin(), names.end());
+    return names;
 }
 
 PageNode* NightUISystem::GetOrParsePage(const std::string& modName, const std::string& pageName) {

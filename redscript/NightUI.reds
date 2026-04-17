@@ -6,24 +6,36 @@ import Codeware.UI.*
 
 native func NightUIRenderPage(parentWidget: wref<inkWidget>, modName: String, pageName: String) -> Bool;
 native func NightUIGetModEntryPage(modName: String) -> String;
+native func NightUIGetModCount() -> Int32;
+native func NightUIGetModNameByIndex(index: Int32) -> String;
+native func NightUIGetModLabel(modName: String) -> String;
+native func NightUIGetModIcon(modName: String) -> String;
 
 // =============================================================================
-// NightUI Framework — Config-driven tab injection
+// NightUI Framework — Dynamic multi-mod tab injection
 // =============================================================================
 
-// --- Inject tab into hub menu ---
+// --- Inject one hub tab per registered NightUI mod ---
 
 @wrapMethod(SubMenuPanelLogicController)
 public func AddMenus(selectedMenu: script_ref<MenuData>, menuDataArray: script_ref<array<MenuData>>, subMenuData: MenuData, forceRefreshLines: Bool) -> Void {
-    let nightuiMenu: MenuData;
-    nightuiMenu.identifier = 100;
-    nightuiMenu.label = "NIGHTUI";
-    nightuiMenu.icon = n"ico_inteli";
-    nightuiMenu.fullscreenName = n"nightui_screen";
-    nightuiMenu.disabled = false;
-    nightuiMenu.parentIdentifier = -1;
+    let modCount = NightUIGetModCount();
+    let i = 0;
+    while i < modCount {
+        let modName = NightUIGetModNameByIndex(i);
+        let label = NightUIGetModLabel(modName);
 
-    ArrayPush(Deref(menuDataArray), nightuiMenu);
+        let menu: MenuData;
+        menu.identifier = 200 + i;
+        menu.label = label;
+        menu.icon = n"ico_inteli";
+        menu.fullscreenName = n"nightui_screen";
+        menu.disabled = false;
+        menu.parentIdentifier = -1;
+
+        ArrayPush(Deref(menuDataArray), menu);
+        i += 1;
+    }
 
     wrappedMethod(selectedMenu, menuDataArray, subMenuData, forceRefreshLines);
 }
@@ -32,9 +44,6 @@ public func AddMenus(selectedMenu: script_ref<MenuData>, menuDataArray: script_r
 
 @addField(MenuHubGameController)
 private let m_nightuiPanel: wref<inkWidget>;
-
-@addField(MenuHubGameController)
-private let m_nightuiRendered: Bool;
 
 @wrapMethod(MenuHubGameController)
 protected cb func OnInitialize() -> Bool {
@@ -50,23 +59,36 @@ protected cb func OnInitialize() -> Bool {
     panel.Reparent(root);
 
     this.m_nightuiPanel = panel;
-    this.m_nightuiRendered = false;
 }
 
 // --- Tab selection handler ---
 
 @addField(SubMenuPanelLogicController)
-private let m_nightuiRendered: Bool;
+private let m_nightuiCurrentMod: String;
 
 @wrapMethod(SubMenuPanelLogicController)
 protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
     let result = wrappedMethod(index, value);
 
-    // Find the NightUI panel
+    // Match tab label to a registered NightUI mod
+    let selectedMod = "";
+    let modCount = NightUIGetModCount();
+    let i = 0;
+    while i < modCount {
+        let modName = NightUIGetModNameByIndex(i);
+        let label = NightUIGetModLabel(modName);
+        if Equals(value, label) {
+            selectedMod = modName;
+            break;
+        }
+        i += 1;
+    }
+
+    // Find the shared NightUI panel
     let nightuiPanel: wref<inkWidget>;
     let w = this.GetRootWidget();
-    let i = 0;
-    while IsDefined(w) && i < 20 {
+    let j = 0;
+    while IsDefined(w) && j < 20 {
         let compound = w as inkCompoundWidget;
         if IsDefined(compound) {
             let found = compound.GetWidgetByPathName(n"nightui_panel");
@@ -76,18 +98,20 @@ protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
             }
         }
         w = w.GetParentWidget();
-        i += 1;
+        j += 1;
     }
 
-    if Equals(value, "NIGHTUI") {
+    if StrLen(selectedMod) > 0 {
         if IsDefined(nightuiPanel) {
             nightuiPanel.SetVisible(true);
 
-            if !this.m_nightuiRendered {
+            // Render on first selection or when switching to a different mod
+            if !Equals(selectedMod, this.m_nightuiCurrentMod) {
                 let parentCompound = nightuiPanel as inkCompoundWidget;
                 if IsDefined(parentCompound) {
-                    this.RenderNightUIContent(parentCompound);
-                    this.m_nightuiRendered = true;
+                    parentCompound.RemoveAllChildren();
+                    this.RenderNightUIMod(parentCompound, selectedMod);
+                    this.m_nightuiCurrentMod = selectedMod;
                 }
             }
         }
@@ -100,11 +124,10 @@ protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
     return result;
 }
 
-// --- Render content via C++ .inkx renderer ---
+// --- Render a mod's entry page via C++ .inkx renderer ---
 
 @addMethod(SubMenuPanelLogicController)
-private func RenderNightUIContent(parent: ref<inkCompoundWidget>) {
-    let modName = "NightUITest";
+private func RenderNightUIMod(parent: ref<inkCompoundWidget>, modName: String) {
     let entryPage = NightUIGetModEntryPage(modName);
     if StrLen(entryPage) == 0 {
         entryPage = "main";
@@ -112,7 +135,6 @@ private func RenderNightUIContent(parent: ref<inkCompoundWidget>) {
 
     let success = NightUIRenderPage(parent, modName, entryPage);
     if !success {
-        // Fallback: show error message if .inkx rendering fails
         let errorText = new inkText();
         errorText.SetText("NightUI: failed to render " + modName + "/" + entryPage + ".inkx");
         errorText.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily", n"Regular");

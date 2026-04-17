@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <vector>
 #include <unordered_map>
 #include <filesystem>
 #include <RED4ext/RED4ext.hpp>
@@ -41,6 +42,9 @@ public:
 
     // Get a registered mod's config
     const RegisteredMod* GetMod(const std::string& modName) const;
+
+    // Get sorted list of registered mod names (stable ordering for index-based access)
+    std::vector<std::string> GetModNames() const;
 
     // Parse and cache a page from a mod
     PageNode* GetOrParsePage(const std::string& modName, const std::string& pageName);

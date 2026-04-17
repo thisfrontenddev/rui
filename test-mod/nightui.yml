@@ -2,4 +2,5 @@ mod: "NightUITest"
 entryPage: "main"
 pages: "ui/pages/"
 inject:
-  type: "hotkey"
+  type: "hub-tab"
+  label: "NIGHTUI"

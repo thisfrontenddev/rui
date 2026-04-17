@@ -57,6 +57,77 @@ static void NativeGetModEntryPage(RED4ext::IScriptable* aContext,
     }
 }
 
+static void NativeGetModCount(RED4ext::IScriptable* aContext,
+                              RED4ext::CStackFrame* aFrame,
+                              int32_t* aOut,
+                              int64_t a4)
+{
+    aFrame->code++;
+    if (aOut) {
+        *aOut = static_cast<int32_t>(NightUI::NightUISystem::Get().GetModNames().size());
+    }
+}
+
+static void NativeGetModNameByIndex(RED4ext::IScriptable* aContext,
+                                     RED4ext::CStackFrame* aFrame,
+                                     RED4ext::CString* aOut,
+                                     int64_t a4)
+{
+    int32_t index;
+    RED4ext::GetParameter(aFrame, &index);
+    aFrame->code++;
+
+    if (aOut) {
+        auto names = NightUI::NightUISystem::Get().GetModNames();
+        if (index >= 0 && index < static_cast<int32_t>(names.size())) {
+            *aOut = RED4ext::CString(names[index].c_str());
+        } else {
+            *aOut = RED4ext::CString("");
+        }
+    }
+}
+
+static void NativeGetModLabel(RED4ext::IScriptable* aContext,
+                               RED4ext::CStackFrame* aFrame,
+                               RED4ext::CString* aOut,
+                               int64_t a4)
+{
+    RED4ext::CString modName;
+    RED4ext::GetParameter(aFrame, &modName);
+    aFrame->code++;
+
+    if (aOut) {
+        auto* mod = NightUI::NightUISystem::Get().GetMod(modName.c_str());
+        if (mod && !mod->config.injectLabel.empty()) {
+            *aOut = RED4ext::CString(mod->config.injectLabel.c_str());
+        } else if (mod) {
+            // Fall back to mod name from config
+            *aOut = RED4ext::CString(mod->config.mod.c_str());
+        } else {
+            *aOut = RED4ext::CString("");
+        }
+    }
+}
+
+static void NativeGetModIcon(RED4ext::IScriptable* aContext,
+                              RED4ext::CStackFrame* aFrame,
+                              RED4ext::CString* aOut,
+                              int64_t a4)
+{
+    RED4ext::CString modName;
+    RED4ext::GetParameter(aFrame, &modName);
+    aFrame->code++;
+
+    if (aOut) {
+        auto* mod = NightUI::NightUISystem::Get().GetMod(modName.c_str());
+        if (mod && !mod->config.injectIcon.empty()) {
+            *aOut = RED4ext::CString(mod->config.injectIcon.c_str());
+        } else {
+            *aOut = RED4ext::CString("ico_inteli");
+        }
+    }
+}
+
 // Called by RED4ext after all RTTI types are registered — safe to create functions here
 static void PostRegisterTypes()
 {
@@ -75,6 +146,37 @@ static void PostRegisterTypes()
 
     {
         auto* func = RED4ext::CGlobalFunction::Create("NightUIGetModEntryPage", "NightUIGetModEntryPage", &NativeGetModEntryPage);
+        func->flags = flags;
+        func->AddParam("String", "modName");
+        func->SetReturnType("String");
+        rtti->RegisterFunction(func);
+    }
+
+    {
+        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetModCount", "NightUIGetModCount", &NativeGetModCount);
+        func->flags = flags;
+        func->SetReturnType("Int32");
+        rtti->RegisterFunction(func);
+    }
+
+    {
+        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetModNameByIndex", "NightUIGetModNameByIndex", &NativeGetModNameByIndex);
+        func->flags = flags;
+        func->AddParam("Int32", "index");
+        func->SetReturnType("String");
+        rtti->RegisterFunction(func);
+    }
+
+    {
+        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetModLabel", "NightUIGetModLabel", &NativeGetModLabel);
+        func->flags = flags;
+        func->AddParam("String", "modName");
+        func->SetReturnType("String");
+        rtti->RegisterFunction(func);
+    }
+
+    {
+        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetModIcon", "NightUIGetModIcon", &NativeGetModIcon);
         func->flags = flags;
         func->AddParam("String", "modName");
         func->SetReturnType("String");
