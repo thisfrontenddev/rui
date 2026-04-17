@@ -284,6 +284,19 @@ void SetHAlign(RED4ext::IScriptable* widget, int32_t align) {
     RED4ext::ExecuteFunction(widget, func, nullptr, args);
 }
 
+// Set widget interactivity (required for pointer events like OnClick)
+void SetInteractive(RED4ext::IScriptable* widget, bool interactive) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti->GetClass("inkWidget");
+    if (!cls) return;
+    auto* func = cls->GetFunction("SetInteractive");
+    if (!func) return;
+
+    RED4ext::StackArgs_t args;
+    args.emplace_back(rtti->GetType("Bool"), &interactive);
+    RED4ext::ExecuteFunction(widget, func, nullptr, args);
+}
+
 // Set vertical alignment on inkWidget
 void SetVAlign(RED4ext::IScriptable* widget, int32_t align) {
     auto* rtti = RED4ext::CRTTISystem::Get();
@@ -356,6 +369,7 @@ RED4ext::WeakHandle<RED4ext::IScriptable> RenderButton(
 
     SetFitToContent(container, true);
     SetMargin(container, 0.0f, 4.0f, 0.0f, 4.0f);
+    SetInteractive(container, true);
 
     // Background rectangle
     auto bgHandle = AddChild(container, "inkRectangleWidget", ctx);
