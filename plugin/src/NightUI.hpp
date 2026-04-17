@@ -60,6 +60,9 @@ public:
     // Get binder for a mod (for managing subscriptions during render)
     Binder* GetBinder(const std::string& modName);
 
+    // Clear all observable subscriptions for a mod (call before re-rendering)
+    void ClearBindings(const std::string& modName);
+
 private:
     NightUISystem() = default;
     std::unordered_map<std::string, RegisteredMod> mods_;

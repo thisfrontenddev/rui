@@ -41,9 +41,8 @@ bool RenderPageIntoWidget(RED4ext::IScriptable* parentWidget,
         return false;
     }
 
-    // Unbind previous subscriptions before re-rendering
-    auto* binder = NightUISystem::Get().GetBinder(modName);
-    if (binder) binder->UnbindAll();
+    // Clear stale subscriptions before re-rendering (zero per-frame cost)
+    NightUISystem::Get().ClearBindings(modName);
 
     RenderContext ctx{s_pluginHandle, s_sdk, modName};
     auto result = RenderPage(*page, parentWidget, ctx);
@@ -179,6 +178,14 @@ Observable<std::string>* NightUISystem::GetOrCreateObservable(const std::string&
 Binder* NightUISystem::GetBinder(const std::string& modName) {
     auto it = mods_.find(modName);
     return it != mods_.end() ? &it->second.binder : nullptr;
+}
+
+void NightUISystem::ClearBindings(const std::string& modName) {
+    auto it = mods_.find(modName);
+    if (it == mods_.end()) return;
+    for (auto& [name, obs] : it->second.observables) {
+        obs->ClearSubscribers();
+    }
 }
 
 PageNode* NightUISystem::GetOrParsePage(const std::string& modName, const std::string& pageName) {

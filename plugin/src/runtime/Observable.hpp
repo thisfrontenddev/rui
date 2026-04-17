@@ -38,6 +38,8 @@ public:
         );
     }
 
+    void ClearSubscribers() { subscribers_.clear(); }
+
 private:
     T value_;
     std::vector<std::pair<SubscriptionId, std::function<void(const T&)>>> subscribers_;

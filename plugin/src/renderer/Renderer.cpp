@@ -481,9 +481,24 @@ RED4ext::WeakHandle<RED4ext::IScriptable> RenderElement(
             // Bind expression to observable: {varName} in text content
             if (elem.tag == "Text" && !ctx.modName.empty()) {
                 auto* obs = NightUISystem::Get().GetOrCreateObservable(ctx.modName, (*exprNode)->expression);
-                auto* binder = NightUISystem::Get().GetBinder(ctx.modName);
-                if (obs && binder) {
-                    binder->BindTextToWidget(widgetHandle, *obs);
+                if (obs) {
+                    // Set initial text from observable
+                    if (!obs->Get().empty()) {
+                        CallSetText(widget, obs->Get(), ctx);
+                    }
+                    // Subscribe for live updates (inline, no Binder)
+                    auto wh = widgetHandle;
+                    obs->Subscribe([wh](const std::string& value) {
+                        if (wh.Expired()) return;
+                        auto* rtti = RED4ext::CRTTISystem::Get();
+                        auto* cls = rtti->GetClass("inkTextWidget");
+                        auto* fn = cls ? cls->GetFunction("SetText") : nullptr;
+                        if (!fn) return;
+                        RED4ext::CString str(value.c_str());
+                        RED4ext::StackArgs_t args;
+                        args.emplace_back(rtti->GetType("String"), &str);
+                        RED4ext::ExecuteFunction(wh.instance, fn, nullptr, args);
+                    });
                 }
             }
         }
