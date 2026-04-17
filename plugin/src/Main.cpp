@@ -166,6 +166,53 @@ static void NativeSetInt(RED4ext::IScriptable* aContext,
     }
 }
 
+static void NativeGetWidgetByID(RED4ext::IScriptable* aContext,
+                                 RED4ext::CStackFrame* aFrame,
+                                 RED4ext::WeakHandle<RED4ext::IScriptable>* aOut,
+                                 int64_t a4)
+{
+    RED4ext::CString modName;
+    RED4ext::CString widgetId;
+    RED4ext::GetParameter(aFrame, &modName);
+    RED4ext::GetParameter(aFrame, &widgetId);
+    aFrame->code++;
+
+    if (aOut) {
+        *aOut = NightUI::NightUISystem::Get().GetWidgetByID(modName.c_str(), widgetId.c_str());
+    }
+}
+
+static void NativeGetWidgetIDCount(RED4ext::IScriptable* aContext,
+                                    RED4ext::CStackFrame* aFrame,
+                                    int32_t* aOut,
+                                    int64_t a4)
+{
+    RED4ext::CString modName;
+    RED4ext::GetParameter(aFrame, &modName);
+    aFrame->code++;
+
+    if (aOut) {
+        *aOut = NightUI::NightUISystem::Get().GetWidgetIDCount(modName.c_str());
+    }
+}
+
+static void NativeGetWidgetIDByIndex(RED4ext::IScriptable* aContext,
+                                      RED4ext::CStackFrame* aFrame,
+                                      RED4ext::CString* aOut,
+                                      int64_t a4)
+{
+    RED4ext::CString modName;
+    int32_t index;
+    RED4ext::GetParameter(aFrame, &modName);
+    RED4ext::GetParameter(aFrame, &index);
+    aFrame->code++;
+
+    if (aOut) {
+        auto id = NightUI::NightUISystem::Get().GetWidgetIDByIndex(modName.c_str(), index);
+        *aOut = RED4ext::CString(id.c_str());
+    }
+}
+
 // Called by RED4ext after all RTTI types are registered — safe to create functions here
 static void PostRegisterTypes()
 {
@@ -236,6 +283,32 @@ static void PostRegisterTypes()
         func->AddParam("String", "modName");
         func->AddParam("String", "name");
         func->AddParam("Int32", "value");
+        rtti->RegisterFunction(func);
+    }
+
+    {
+        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetWidgetByID", "NightUIGetWidgetByID", &NativeGetWidgetByID);
+        func->flags = flags;
+        func->AddParam("String", "modName");
+        func->AddParam("String", "widgetId");
+        func->SetReturnType("whandle:inkWidget");
+        rtti->RegisterFunction(func);
+    }
+
+    {
+        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetWidgetIDCount", "NightUIGetWidgetIDCount", &NativeGetWidgetIDCount);
+        func->flags = flags;
+        func->AddParam("String", "modName");
+        func->SetReturnType("Int32");
+        rtti->RegisterFunction(func);
+    }
+
+    {
+        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetWidgetIDByIndex", "NightUIGetWidgetIDByIndex", &NativeGetWidgetIDByIndex);
+        func->flags = flags;
+        func->AddParam("String", "modName");
+        func->AddParam("Int32", "index");
+        func->SetReturnType("String");
         rtti->RegisterFunction(func);
     }
 }
