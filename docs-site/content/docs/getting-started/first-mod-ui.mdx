@@ -1,0 +1,171 @@
+---
+title: Your First Mod UI
+description: Build a minimal NightUI mod from scratch — a hub tab with a heading, some body text, and a working button — in about five minutes.
+---
+
+This tutorial walks you through creating a minimal NightUI mod that injects a hub tab into the in-game menu. By the end you will have a page that displays a heading, body text, and a button that increments a counter when clicked.
+
+**Time:** ~5 minutes  
+**Prerequisites:** NightUI, RED4ext, redscript, and Codeware installed and verified.
+
+---
+
+## Step 1 — Create the mod directory
+
+NightUI discovers mods by scanning `r6/nightui/` for subdirectories that contain a `nightui.yml` file. Create a directory for your mod:
+
+```
+Cyberpunk 2077/
+  r6/
+    nightui/
+      MyFirstMod/           <-- create this
+```
+
+The directory name is just a container. The mod's actual name is declared inside `nightui.yml`.
+
+---
+
+## Step 2 — Create nightui.yml
+
+Create `r6/nightui/MyFirstMod/nightui.yml`:
+
+```yaml
+mod: "MyFirstMod"
+entryPage: "main"
+pages: "ui/pages/"
+inject:
+  type: "hub-tab"
+  label: "MY MOD"
+```
+
+- `mod` — the unique identifier NightUI uses internally. Must be unique across all installed NightUI mods.
+- `entryPage` — which page file to render when the tab is selected. `"main"` maps to `ui/pages/main.inkx`.
+- `pages` — path to the pages directory, relative to this `nightui.yml` file.
+- `inject.type` — `hub-tab` injects a tab into the in-game hub menu (the same menu that contains Backpack, Cyberware, and Stats).
+- `inject.label` — the tab label shown in the menu bar.
+
+---
+
+## Step 3 — Create the page
+
+Create the directory `r6/nightui/MyFirstMod/ui/pages/` and then create `main.inkx` inside it:
+
+```
+r6/nightui/MyFirstMod/
+  nightui.yml
+  ui/
+    pages/
+      main.inkx       <-- create this
+```
+
+Paste the following into `main.inkx`:
+
+```xml
+page Main("My First Mod") {
+  <VStack padding={20} gap={12}>
+    <Text style="heading">My First Mod</Text>
+    <Text>Welcome to Night City, choom. This UI is powered by NightUI.</Text>
+    <Button id="counter-btn">Clicks: {clickCount}</Button>
+  </VStack>
+}
+```
+
+What each piece does:
+
+- `page Main("My First Mod")` — declares a page named `Main`. The string in parentheses is the display title used by the navigator.
+- `<VStack padding={20} gap={12}>` — a vertical stack layout with 20px padding on all sides and 12px between children.
+- `<Text style="heading">` — text rendered with the built-in `heading` style (larger, bolder, accent color).
+- `<Text>` — plain body text.
+- `<Button id="counter-btn">Clicks: {clickCount}</Button>` — a button whose label includes a reactive expression. `{clickCount}` will update whenever `NightUISetInt("MyFirstMod", "clickCount", ...)` is called.
+
+---
+
+## Step 4 — Wire the button in redscript
+
+NightUI renders the widget tree but doesn't know what your button should do. You wire that logic in redscript.
+
+Create `r6/scripts/MyFirstMod/MyFirstMod.reds`:
+
+```swift
+import Codeware.UI.*
+
+// Called after NightUI renders your page.
+// Use NightUIOn to register click handlers for button IDs.
+@wrapMethod(SubMenuPanelLogicController)
+protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
+    let result = wrappedMethod(index, value);
+
+    if Equals(value, "MY MOD") {
+        // Initialize state on first render
+        if NightUIGetInt("MyFirstMod", "clickCount") == 0 {
+            NightUISetInt("MyFirstMod", "clickCount", 0);
+        }
+
+        // Wire the button
+        NightUIOn("MyFirstMod", "counter-btn", n"OnClick", this, n"OnCounterBtnClick");
+    }
+
+    return result;
+}
+
+@addMethod(SubMenuPanelLogicController)
+protected cb func OnCounterBtnClick(evt: ref<inkPointerEvent>) -> Bool {
+    if evt.IsAction(n"click") {
+        let count = NightUIGetInt("MyFirstMod", "clickCount") + 1;
+        NightUISetInt("MyFirstMod", "clickCount", count);
+    }
+}
+```
+
+The full wiring is handled by `NightUIOn` — it looks up the rendered widget by ID (`"counter-btn"`), and registers your redscript method as the callback for the `OnClick` event.
+
+When the player clicks the button:
+1. The game's `inkButtonController` dispatches an `inkPointerEvent` to the widget.
+2. Your `OnCounterBtnClick` callback fires.
+3. You call `NightUISetInt` to increment the counter.
+4. The Binder finds the `{clickCount}` expression in the rendered page and updates the button's label text.
+
+---
+
+## Step 5 — Final file layout
+
+Your complete mod directory should look like this:
+
+```
+Cyberpunk 2077/
+  r6/
+    nightui/
+      MyFirstMod/
+        nightui.yml
+        ui/
+          pages/
+            main.inkx
+    scripts/
+      MyFirstMod/
+        MyFirstMod.reds
+```
+
+---
+
+## Step 6 — Test in-game
+
+1. Launch Cyberpunk 2077.
+2. Open the in-game menu (default: `Esc` or the main hub button).
+3. Look for a **MY MOD** tab in the hub menu tab bar, alongside Backpack and Cyberware.
+4. Select it — the page should render your heading, body text, and button.
+5. Click the button — the label should update: `Clicks: 1`, `Clicks: 2`, and so on.
+
+If the tab does not appear, check `red4ext/logs/red4ext.log` for a line that says `Registered mod: MyFirstMod`. If it's missing, confirm `nightui.yml` is in the right location and that NightUI loaded without errors.
+
+If the tab appears but the page is blank or shows an error, check that `ui/pages/main.inkx` exists at the right path relative to `nightui.yml`.
+
+---
+
+## Next steps
+
+Now that you have a working page, explore:
+
+- **[Project Structure](/docs/getting-started/project-structure)** — full breakdown of `nightui.yml` fields and directory conventions
+- **Pages & Layout** — nesting containers, using `HStack`, `ScrollArea`, and `Canvas`
+- **Widgets Reference** — every supported element with all available attributes
+- **Observables & Binding** — reactive string and integer bindings, initialization patterns

@@ -1,0 +1,203 @@
+---
+title: Adding a Widget Type
+description: Step-by-step guide for adding a new .inkx widget tag to NightUI, using a Divider widget as a worked example.
+---
+
+# Adding a Widget Type
+
+This guide walks through adding a new `.inkx` element tag end-to-end. The example adds a
+`Divider` widget — a full-width horizontal rule rendered as a thin rectangle with reduced
+opacity.
+
+---
+
+## Simple Widgets vs Compound Widgets
+
+NightUI has two categories of widget:
+
+- **Simple widgets** map directly to a single ink type. The renderer creates one widget, applies
+  attributes, and is done. `Rect`, `Text`, and `Image` are all simple.
+- **Compound widgets** expand to a subtree of multiple ink widgets. The renderer delegates to a
+  dedicated `Render*` function before the tag map is consulted. `Button` is the only current
+  compound widget.
+
+Follow the path that matches your new tag. Both paths are covered below.
+
+---
+
+## Adding a Simple Widget — Divider
+
+### Step 1: Add to `kTagToWidgetType` in `Renderer.cpp`
+
+Open `plugin/src/renderer/Renderer.cpp` and find the `kTagToWidgetType` map in the anonymous
+namespace. Add an entry for the new tag:
+
+```cpp
+static const std::unordered_map<std::string, std::string> kTagToWidgetType = {
+    {"VStack",      "inkVerticalPanelWidget"},
+    {"HStack",      "inkHorizontalPanelWidget"},
+    // ... existing entries ...
+    {"Border",      "inkBorderWidget"},
+    {"Divider",     "inkRectangleWidget"},   // <-- new entry
+    // Button is handled as a special compound element below
+};
+```
+
+`Divider` maps to `inkRectangleWidget` because under the hood it is a styled thin rectangle.
+
+### Step 2: Apply Default Styling in `RenderElement`
+
+After the widget is created via the tag map and common attributes have been applied, add a
+branch for `Divider` that sets its default appearance. Locate the block that handles per-tag
+styling (near the `Text` attribute branch) and add:
+
+```cpp
+// Apply text-specific attributes
+if (elem.tag == "Text") {
+    ApplyTextAttributes(widget, elem, ctx);
+}
+
+// Apply default Divider appearance
+if (elem.tag == "Divider") {
+    SetSize(widget, 600.0f, 2.0f);            // default: 600 px wide, 2 px tall
+    SetOpacity(widget, 0.3f);                 // subtle, dim appearance
+    SetTintColor(widget, 0.216f, 0.847f, 0.890f, 1.0f);  // CP2077 cyan tint
+}
+```
+
+Callers can still override `width`, `height`, and `opacity` via attributes because
+`ApplyCommonAttributes` runs first — attribute-driven values simply overwrite these defaults.
+If you want the defaults to act as fallbacks (attribute wins), reorder so the `Divider` block
+runs before `ApplyCommonAttributes`.
+
+### Step 3: Test In-Game with a Test `.inkx`
+
+Add the new tag to `test-mod/ui/pages/main.inkx` and hot-reload the plugin:
+
+```xml
+page TestDivider("Divider Test") {
+  VStack gap={16} padding={24} {
+    Text("Section A") style="subheading"
+    Divider
+    Text("Section B") style="subheading"
+    Divider width={200} opacity={0.8}
+  }
+}
+```
+
+Deploy `NightUI.dll` and `NightUI.reds`, launch the game, open the test mod's page, and
+verify:
+
+- The default `Divider` renders as a thin cyan horizontal rule spanning ~600 px.
+- The second `Divider` respects the `width` and `opacity` overrides.
+- No error messages appear in RED4ext's log (`red4ext/logs/NightUI.log`).
+
+### Step 4: Document in `widgets-reference.mdx`
+
+Add an entry to `docs-site/content/docs/inkx-syntax/widgets-reference.mdx` under the
+appropriate section (for a shape-like widget, add it under **Shape Widgets**):
+
+```text
+### Divider
+
+**ink type:** `inkRectangleWidget`
+
+Full-width horizontal rule. Renders as a thin rectangle with a semi-transparent cyan tint.
+Useful for visually separating groups of controls.
+
+```xml
+Divider
+Divider width={400} opacity={0.6}
+```
+
+| Attribute | Type   | Default  | Description                     |
+|-----------|--------|----------|---------------------------------|
+| `width`   | number | `600`    | Width in pixels                 |
+| `height`  | number | `2`      | Height in pixels                |
+| `opacity` | number | `0.3`    | 0–1 alpha; overrides the default |
+```
+
+---
+
+## Adding a Compound Widget
+
+Use this path when your new tag needs to expand into more than one ink widget — for example, a
+`LabeledField` that renders a text label and an input side by side, or a `Card` that nests a
+border, a background rectangle, and a content area.
+
+### Write a `Render*` Function
+
+Compound widgets bypass the tag map entirely. Model the function after the existing
+`RenderButton`:
+
+```cpp
+RED4ext::WeakHandle<RED4ext::IScriptable> RenderDivider(
+    const ElementNode& elem,
+    RED4ext::IScriptable* parent,
+    RenderedPage& page,
+    const RenderContext& ctx)
+{
+    // Example: a compound Divider with a decorative dot in the centre
+    auto containerHandle = AddChild(parent, "inkHorizontalPanelWidget", ctx);
+    if (containerHandle.Expired()) return {};
+    auto* container = containerHandle.instance;
+
+    // Left line
+    auto leftHandle = AddChild(container, "inkRectangleWidget", ctx);
+    if (!leftHandle.Expired()) {
+        SetSize(leftHandle.instance, 270.0f, 2.0f);
+        SetOpacity(leftHandle.instance, 0.3f);
+        SetTintColor(leftHandle.instance, 0.216f, 0.847f, 0.890f, 1.0f);
+    }
+
+    // Centre dot
+    auto dotHandle = AddChild(container, "inkCircleWidget", ctx);
+    if (!dotHandle.Expired()) {
+        SetSize(dotHandle.instance, 6.0f, 6.0f);
+        SetTintColor(dotHandle.instance, 0.216f, 0.847f, 0.890f, 1.0f);
+    }
+
+    // Right line
+    auto rightHandle = AddChild(container, "inkRectangleWidget", ctx);
+    if (!rightHandle.Expired()) {
+        SetSize(rightHandle.instance, 270.0f, 2.0f);
+        SetOpacity(rightHandle.instance, 0.3f);
+        SetTintColor(rightHandle.instance, 0.216f, 0.847f, 0.890f, 1.0f);
+    }
+
+    if (auto* idAttr = elem.FindAttr("id")) {
+        SetWidgetName(container, idAttr->value.value);
+        page.idMap[idAttr->value.value] = containerHandle;
+    }
+
+    ApplyCommonAttributes(container, elem, ctx);
+    return containerHandle;
+}
+```
+
+### Dispatch in `RenderElement` Before the Tag Map Lookup
+
+Add the dispatch at the top of `RenderElement`, alongside the existing `Button` check:
+
+```cpp
+RED4ext::WeakHandle<RED4ext::IScriptable> RenderElement(
+    const ElementNode& elem,
+    RED4ext::IScriptable* parent,
+    RenderedPage& page,
+    const RenderContext& ctx)
+{
+    // Handle compound elements first — these do NOT go through kTagToWidgetType
+    if (elem.tag == "Button")  return RenderButton(elem, parent, page, ctx);
+    if (elem.tag == "Divider") return RenderDivider(elem, parent, page, ctx);
+
+    // Look up ink widget type for simple elements
+    auto typeIt = kTagToWidgetType.find(elem.tag);
+    // ...
+}
+```
+
+Because compound widgets short-circuit before the map lookup, they do not need a
+`kTagToWidgetType` entry.
+
+After wiring up the dispatch, follow the same in-game testing and documentation steps described
+for simple widgets above.

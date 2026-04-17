@@ -1,0 +1,193 @@
+---
+title: C++ Plugin and RTTI
+description: How the RED4ext plugin loads, why native functions must be registered in a post-register callback, and how NightUISystem manages mod state.
+---
+
+# C++ Plugin and RTTI
+
+The NightUI plugin is a standard RED4ext v1 DLL. Its three required exports are `Main`,
+`Query`, and `Supports`, implemented in `plugin/src/Main.cpp`.
+
+---
+
+## RED4ext Lifecycle
+
+### `Query`
+
+`Query` is called before `Main`. It populates a `PluginInfo` struct with the plugin name,
+author, semantic version, target runtime version, and SDK version. NightUI uses
+`RED4EXT_V1_RUNTIME_VERSION_LATEST` and `RED4EXT_V1_SDK_VERSION_CURRENT`.
+
+```cpp
+RED4EXT_C_EXPORT void RED4EXT_CALL Query(RED4ext::v1::PluginInfo* aInfo)
+{
+    aInfo->name    = L"NightUI";
+    aInfo->author  = L"Modder";
+    aInfo->version = RED4EXT_V1_SEMVER(0, 1, 0);
+    aInfo->runtime = RED4EXT_V1_RUNTIME_VERSION_LATEST;
+    aInfo->sdk     = RED4EXT_V1_SDK_VERSION_CURRENT;
+}
+```
+
+### `Main(Load)`
+
+On `Load`, the plugin:
+
+1. Saves the `PluginHandle` and `Sdk*` pointer for later use by the renderer and logger.
+2. Calls `NightUISystem::Get().Initialize()`, which scans mod directories for
+   `nightui.yml` files and builds the `RegisteredMod` map.
+3. Registers two RTTI callbacks via `CRTTISystem` — **not** the functions themselves.
+
+```cpp
+case RED4ext::v1::EMainReason::Load:
+{
+    NightUI::SetSdkContext(aHandle, aSdk);
+    NightUI::NightUISystem::Get().Initialize();
+
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    rtti->AddRegisterCallback(RegisterTypes);
+    rtti->AddPostRegisterCallback(PostRegisterTypes);
+    break;
+}
+```
+
+### `Main(Unload)`
+
+On `Unload`, the plugin calls `NightUISystem::Get().Shutdown()` to release any held
+state before the DLL is unloaded.
+
+---
+
+## RTTI Registration: Why Functions Cannot Be Created During Load
+
+Cyberpunk 2077 initialises its RTTI system in two phases after all plugins have loaded.
+If `CGlobalFunction::Create` is called during `Main(Load)` the RTTI type system is not
+yet fully populated, and the function registration crashes with a null-pointer fault
+(the `CGlobalFunction` crash documented in the NightUI progress notes).
+
+The solution is to defer registration:
+
+| Callback | When it fires | What NightUI puts here |
+|---|---|---|
+| `AddRegisterCallback` | During the first RTTI registration pass | `RegisterTypes` — empty for NightUI since no custom types are needed |
+| `AddPostRegisterCallback` | After **all** plugins' types have been registered | `PostRegisterTypes` — creates and registers every native function |
+
+All `CGlobalFunction::Create` calls live in `PostRegisterTypes`, which is called only
+after the RTTI system is safe to extend.
+
+---
+
+## `CGlobalFunction::Create` Pattern
+
+Every native function exposed to redscript follows the same four-step pattern:
+
+```cpp
+// 1. Create the function object with a name, short name, and C++ handler pointer
+auto* func = RED4ext::CGlobalFunction::Create(
+    "NightUISetInt",   // full scripting name
+    "NightUISetInt",   // short name (used internally)
+    &NativeSetInt      // pointer to the C++ handler
+);
+
+// 2. Set flags — always native + static for global functions
+RED4ext::CBaseFunction::Flags flags = {.isNative = true, .isStatic = true};
+func->flags = flags;
+
+// 3. Declare parameters and optional return type
+func->AddParam("String", "modName");
+func->AddParam("String", "name");
+func->AddParam("Int32",  "value");
+// func->SetReturnType("Bool");  // omit for void functions
+
+// 4. Register with the RTTI system
+rtti->RegisterFunction(func);
+```
+
+The string type names passed to `AddParam` and `SetReturnType` must exactly match the
+names used in the Redscript `native func` declaration.
+
+---
+
+## Native Function Signature
+
+Every handler must match this exact signature regardless of its return type:
+
+```cpp
+void HandlerName(
+    RED4ext::IScriptable* aContext,   // calling object (null for global funcs)
+    RED4ext::CStackFrame*  aFrame,    // parameter stack
+    ReturnType*            aOut,      // pointer to return value slot (may be null)
+    int64_t                a4         // reserved, always 0
+);
+```
+
+### Reading Parameters with `GetParameter` + `aFrame->code++`
+
+Parameters are read in declaration order using `RED4ext::GetParameter`. After all
+parameters have been read, `aFrame->code++` **must** be called — it advances the
+script VM's instruction pointer past the call opcode. Omitting this will cause the VM
+to re-execute the call indefinitely or crash.
+
+```cpp
+static void NativeSetInt(RED4ext::IScriptable* aContext,
+                          RED4ext::CStackFrame*  aFrame,
+                          void*                  aOut,
+                          int64_t                a4)
+{
+    RED4ext::CString modName;
+    RED4ext::CString name;
+    int32_t          value;
+
+    RED4ext::GetParameter(aFrame, &modName);
+    RED4ext::GetParameter(aFrame, &name);
+    RED4ext::GetParameter(aFrame, &value);
+    aFrame->code++;                          // required — advance VM past this call
+
+    auto* obs = NightUI::NightUISystem::Get()
+                    .GetOrCreateObservable(modName.c_str(), name.c_str());
+    if (obs) {
+        obs->Set(std::to_string(value));
+    }
+}
+```
+
+---
+
+## NightUISystem Singleton
+
+`NightUISystem` is a Meyer's singleton accessed via `NightUISystem::Get()`. It is the
+single owner of all mod state and is the only object that native handlers interact with.
+
+### `RegisteredMod`
+
+Each discovered mod is stored as a `RegisteredMod` value in `mods_`:
+
+```cpp
+struct RegisteredMod {
+    ModConfig   config;       // parsed nightui.yml fields
+    std::filesystem::path basePath;
+
+    // Parsed .inkx ASTs keyed by page name — populated on first render
+    std::unordered_map<std::string, std::unique_ptr<PageNode>> pageCache;
+
+    // Named reactive values keyed by observable name
+    std::unordered_map<std::string, std::unique_ptr<Observable<std::string>>> observables;
+
+    Binder binder;   // tracks subscription IDs for bulk cancel on re-render
+
+    // Widget ID map from the most recent render; consulted by GetWidgetByID
+    std::unordered_map<std::string, RED4ext::WeakHandle<RED4ext::IScriptable>> widgetIdMap;
+};
+```
+
+### Key Methods
+
+| Method | Purpose |
+|---|---|
+| `Initialize()` | Scans game mod directories for `nightui.yml`, calls `RegisterMod` for each |
+| `GetOrParsePage(modName, pageName)` | Returns cached `PageNode*` or parses `.inkx` on first access |
+| `GetOrCreateObservable(modName, name)` | Returns existing `Observable<string>*` or inserts a new one |
+| `ClearBindings(modName)` | Calls `binder.Clear()` — used before re-rendering to drop stale subscriptions |
+| `StoreWidgetIdMap(modName, idMap)` | Moves the `idMap` produced by the renderer into the mod's `widgetIdMap` |
+| `GetWidgetByID(modName, widgetId)` | Looks up a `WeakHandle<inkWidget>` by ID string |
+| `GetModNames()` | Returns sorted mod name list — stable index order for `NightUIGetModNameByIndex` |

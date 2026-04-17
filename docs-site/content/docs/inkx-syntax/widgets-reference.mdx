@@ -1,0 +1,268 @@
+---
+title: Widgets Reference
+description: Every .inkx widget, its mapped ink type, and its accepted attributes.
+---
+
+# Widgets Reference
+
+Each `.inkx` widget compiles to one or more `inkWidget` subclasses. The table in each section
+lists the ink type the compiler emits and the attributes the widget accepts beyond the
+[common attributes](/docs/inkx-syntax/styling-and-attributes).
+
+---
+
+## Layout Widgets
+
+### VStack
+
+**ink type:** `inkVerticalPanelWidget`
+
+Arranges children top-to-bottom. `gap` is compiled to `margin.bottom` on every child except the last.
+
+```xml
+VStack gap={16} padding={8} {
+  Text("Row 1")
+  Text("Row 2")
+}
+```
+
+### HStack
+
+**ink type:** `inkHorizontalPanelWidget`
+
+Arranges children left-to-right. `gap` is compiled to `margin.right` on every child except the last.
+
+```xml
+HStack gap={8} {
+  Image("ui_icon_bullet")
+  Text("Item label")
+}
+```
+
+### Canvas
+
+**ink type:** `inkCanvasWidget`
+
+Children are positioned by their own `margin` attribute relative to the canvas origin.
+No automatic flow is applied.
+
+```xml
+Canvas {
+  Rect width={200} height={200}
+  Text("Overlay text") margin={16}
+}
+```
+
+### Flex
+
+**ink type:** `inkFlexWidget`
+
+Flex container with wrap support. Children respect `flexGrow`, `flexShrink`, and `flexBasis`
+attributes. Useful when the number of items is data-driven.
+
+```xml
+Flex wrap={true} gap={8} {
+  Text("Tag 1")
+  Text("Tag 2")
+  Text("Tag 3")
+}
+```
+
+| Attribute   | Type    | Default | Description                    |
+|-------------|---------|---------|--------------------------------|
+| `wrap`      | bool    | `false` | Whether children wrap to a new line |
+| `direction` | string  | `"row"` | `"row"` or `"column"`          |
+
+### ScrollArea
+
+**ink type:** `inkScrollAreaWidget`
+
+Wraps a single child and makes it scrollable. The child is typically a `VStack` containing the
+scrollable content.
+
+```xml
+ScrollArea id="myScroll" {
+  VStack gap={12} {
+    Text("Long list item 1")
+    Text("Long list item 2")
+    Text("Long list item 3")
+  }
+}
+```
+
+| Attribute      | Type   | Default      | Description                            |
+|----------------|--------|--------------|----------------------------------------|
+| `direction`    | string | `"vertical"` | `"vertical"` or `"horizontal"`         |
+| `scrollbar`    | bool   | `true`       | Whether the scrollbar is visible       |
+
+---
+
+## Content Widgets
+
+### Text
+
+**ink type:** `inkTextWidget`
+
+Displays text. The body of a `Text` element may contain plain string literals and
+`{expression}` bindings, but **not mixed content alongside other elements** — use an `HStack`
+for that.
+
+```xml
+Text("Static label")
+Text("Score: {playerScore}")
+Text style="heading" { "Night City" }
+```
+
+| Attribute    | Type    | Default    | Description                          |
+|--------------|---------|------------|--------------------------------------|
+| `style`      | string  | `"default"` | Text style preset name              |
+| `fontSize`   | number  | preset     | Overrides the preset font size (pt)  |
+| `color`      | string  | preset     | Overrides text color                 |
+| `wrap`       | bool    | `false`    | Whether text wraps to the next line  |
+
+**Text children**
+
+- Plain text: `Text("Hello")` — static, embedded in the compiled widget.
+- Expression binding: `Text("{health}")` — evaluated each time the page is shown; the
+  runtime calls the bound Redscript getter.
+- Mixed content is not allowed inside a single `Text` node. To place an icon before a
+  label, use `HStack { Image("icon_id")  Text("Label") }`.
+
+### TextInput
+
+**ink type:** `inkTextInputWidget`
+
+Single-line editable text field.
+
+```xml
+TextInput id="searchField" placeholder="Search..."
+```
+
+| Attribute     | Type   | Default | Description                                       |
+|---------------|--------|---------|---------------------------------------------------|
+| `placeholder` | string | `""`    | Ghost text shown when the field is empty          |
+| `maxLength`   | number | `0`     | Maximum character count; `0` means unlimited      |
+| `password`    | bool   | `false` | Masks input with bullet characters                |
+
+### Image
+
+**ink type:** `inkImageWidget`
+
+Renders a texture atlas part identified by its texture part name.
+
+```xml
+Image("ui_common_button_bg")
+Image("ui_icon_cp2077") width={48} height={48}
+```
+
+The first positional argument is the **texture part name** as registered in the game's atlas.
+Width and height are optional; if omitted the image uses its natural atlas dimensions.
+
+| Attribute | Type   | Default | Description                |
+|-----------|--------|---------|----------------------------|
+| `width`   | number | atlas   | Override render width (px) |
+| `height`  | number | atlas   | Override render height (px)|
+| `tint`    | string | none    | Multiply-tint color        |
+
+---
+
+## Shape Widgets
+
+### Rect
+
+**ink type:** `inkRectangleWidget`
+
+Solid filled rectangle.
+
+```xml
+Rect width={320} height={2} color="divider"
+```
+
+| Attribute | Type   | Default    | Description        |
+|-----------|--------|------------|--------------------|
+| `width`   | number | required   | Width in pixels    |
+| `height`  | number | required   | Height in pixels   |
+| `color`   | string | `"white"`  | Fill color token   |
+| `opacity` | number | `1.0`      | 0–1 alpha          |
+
+### Circle
+
+**ink type:** `inkCircleWidget`
+
+Filled circle. The widget's bounding box is `diameter × diameter`.
+
+```xml
+Circle diameter={24} color="cyan"
+```
+
+| Attribute  | Type   | Default   | Description            |
+|------------|--------|-----------|------------------------|
+| `diameter` | number | required  | Diameter in pixels     |
+| `color`    | string | `"white"` | Fill color token       |
+| `opacity`  | number | `1.0`     | 0–1 alpha              |
+
+### Border
+
+**ink type:** `inkBorderWidget`
+
+Unfilled rectangle outline.
+
+```xml
+Border width={320} height={64} thickness={1} color="cyan"
+```
+
+| Attribute   | Type   | Default   | Description              |
+|-------------|--------|-----------|--------------------------|
+| `width`     | number | required  | Outer width in pixels    |
+| `height`    | number | required  | Outer height in pixels   |
+| `thickness` | number | `1`       | Stroke width in pixels   |
+| `color`     | string | `"white"` | Stroke color token       |
+
+---
+
+## Compound Widgets
+
+### Button
+
+`Button` is not a primitive ink widget — it is a **compiler macro** that expands to a
+three-node subtree:
+
+```
+inkHorizontalPanelWidget  (SetInteractive(true))
+  inkRectangleWidget        (background fill)
+  inkTextWidget             (label)
+```
+
+The expansion enables hover and click event routing through the ink interaction system.
+
+**Syntax**
+
+```xml
+Button id="btnConfirm" label="Confirm"
+Button id="btnCancel"  label="Cancel" disabled={true}
+```
+
+| Attribute  | Type   | Default              | Description                               |
+|------------|--------|----------------------|-------------------------------------------|
+| `label`    | string | required             | Text displayed inside the button          |
+| `disabled` | bool   | `false`              | When `true`, interaction is suppressed    |
+| `width`    | number | content-fit          | Fixed width override in pixels            |
+| `height`   | number | content-fit          | Fixed height override in pixels           |
+
+**Compiled output (conceptual)**
+
+```swift
+let panel = new inkHorizontalPanelWidget();
+panel.SetInteractive(true);
+
+let bg = new inkRectangleWidget();
+bg.SetTintColor(new HDRColor(0.216, 0.847, 0.890, 1.0));  // cyan
+panel.AddChild(bg);
+
+let lbl = new inkTextWidget();
+lbl.SetText("Confirm");
+panel.AddChild(lbl);
+```
+
+The background color and label style are controlled by the `button` style token defined in
+[Styling and Attributes](/docs/inkx-syntax/styling-and-attributes).

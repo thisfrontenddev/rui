@@ -1,0 +1,213 @@
+---
+title: nightui.yml Config
+description: Complete field reference for the nightui.yml mod registration file.
+---
+
+# nightui.yml Config
+
+Every NightUI mod must include a `nightui.yml` file in its mod directory under `r6/nightui/`. The
+plugin scans that directory at startup and registers any subdirectory that contains a valid
+`nightui.yml`.
+
+---
+
+## File Location
+
+```
+Cyberpunk 2077/
+  r6/
+    nightui/
+      MyMod/
+        nightui.yml        <-- this file
+        ui/
+          pages/
+            main.inkx
+```
+
+The subdirectory name (e.g. `MyMod`) is used as a fallback identifier by the file system scan,
+but the canonical mod name used by all API functions comes from the `mod` field inside the file.
+
+---
+
+## Full Example
+
+```yaml
+mod: "MyMod"
+entryPage: "main"
+pages: "ui/pages/"
+inject:
+  type: "hub-tab"
+  label: "MY MOD"
+  icon: "ico_inteli"
+```
+
+---
+
+## Field Reference
+
+### mod
+
+```yaml
+mod: "MyMod"
+```
+
+**Required.** The unique identifier for this mod within the NightUI system. This string is the
+`modName` argument passed to every API function (`NightUIRenderPage`, `NightUISetString`,
+`NightUIOn`, etc.).
+
+| | |
+|---|---|
+| Type | String |
+| Required | Yes |
+| Example | `mod: "OutfitRules"` |
+
+Use a stable, collision-resistant name — it appears in all API calls and is not displayed to
+players directly. CamelCase or PascalCase without spaces is recommended.
+
+---
+
+### entryPage
+
+```yaml
+entryPage: "main"
+```
+
+**Required.** The page that NightUI renders when a player first opens this mod's UI. The value
+must match the filename of an `.inkx` file inside the `pages` directory, without the `.inkx`
+extension.
+
+| | |
+|---|---|
+| Type | String |
+| Required | Yes |
+| Example | `entryPage: "rules-editor"` |
+
+If `NightUIGetModEntryPage` returns an empty string (e.g. because this field was omitted), the
+tab-injection code in `NightUI.reds` falls back to `"main"`. It is still best practice to set
+this field explicitly.
+
+---
+
+### pages
+
+```yaml
+pages: "ui/pages/"
+```
+
+**Required.** The path to the directory containing this mod's `.inkx` page files, relative to
+the mod's root directory (the folder that contains `nightui.yml`).
+
+| | |
+|---|---|
+| Type | String (relative path) |
+| Required | Yes |
+| Example | `pages: "ui/pages/"` |
+
+The trailing slash is optional but conventional. The plugin resolves page files by appending
+`<pageName>.inkx` to this path.
+
+---
+
+### inject.type
+
+```yaml
+inject:
+  type: "hub-tab"
+```
+
+**Required.** Specifies how NightUI injects a trigger into the game's UI so players can open
+this mod. Must be indented under the `inject:` key.
+
+| | |
+|---|---|
+| Type | String (enum) |
+| Required | Yes |
+| Allowed values | `"hub-tab"` |
+
+**`hub-tab`** — Adds a new tab to the in-game hub menu (the main menu screen with Backpack,
+Cyberware, Stats, etc.). NightUI hooks `SubMenuPanelLogicController.AddMenus` to inject the tab
+entry, and `OnMenuChanged` to render the page when the tab is selected.
+
+Additional injection types (`inventory-button`, `pause-menu-item`, `hotkey`) are planned for
+future releases. Custom injection — where the modder calls `NightUIRenderPage` directly from
+their own hook — is always available regardless of this field.
+
+---
+
+### inject.label
+
+```yaml
+inject:
+  label: "MY MOD"
+```
+
+**Required.** The text displayed on the hub tab. Must be indented under the `inject:` key.
+
+| | |
+|---|---|
+| Type | String |
+| Required | Yes |
+| Example | `label: "OUTFITS"` |
+
+The game's hub tab UI renders labels in uppercase automatically, but providing the string in all
+caps is conventional and matches the style of built-in tabs (BACKPACK, CYBERWARE, STATS).
+
+Multiple mods can each add their own tab — the framework stacks them alongside existing tabs.
+
+---
+
+### inject.icon
+
+```yaml
+inject:
+  icon: "ico_inteli"
+```
+
+**Optional.** The CName of the icon displayed alongside the tab label. Must be indented under
+the `inject:` key.
+
+| | |
+|---|---|
+| Type | String (CName) |
+| Required | No |
+| Default | `"ico_inteli"` |
+| Example | `icon: "ico_inteli"` |
+
+When this field is omitted or empty, the tab-injection code defaults to `"ico_inteli"` (the
+intelligence attribute icon). The value must be a valid CName recognized by the game's icon
+atlas. Custom icon support (referencing mod-supplied atlas parts) is not yet implemented.
+
+---
+
+## Parser Limitations
+
+The YAML parser built into the NightUI plugin is intentionally minimal. It handles the flat
+key-value structure used above and one level of nesting for the `inject:` block. The following
+YAML features are **not supported** and will be silently ignored or misread:
+
+- **Arrays** — `pages: [a, b, c]` or `- item` list syntax
+- **Anchors and aliases** — `&anchor` / `*alias`
+- **Multi-line strings** — block scalars (`|`, `>`) and folded strings
+- **Inline objects** — `inject: {type: hub-tab, label: MY MOD}`
+- **Quoted multi-word values at the key level** — values may be wrapped in double quotes
+  (the parser strips them), but key names must not contain spaces
+
+Stick to the structure shown in the full example above. Comments (`# ...`) on their own line are
+supported and stripped before parsing.
+
+---
+
+## Minimal Valid Config
+
+A config that renders a hub tab with all defaults:
+
+```yaml
+mod: "MyMod"
+entryPage: "main"
+pages: "ui/pages/"
+inject:
+  type: "hub-tab"
+  label: "MY MOD"
+```
+
+The `icon` field can be omitted — the tab will display the default `ico_inteli` icon.

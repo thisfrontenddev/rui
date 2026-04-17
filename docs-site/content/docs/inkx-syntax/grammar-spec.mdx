@@ -1,0 +1,210 @@
+---
+title: Grammar Specification
+description: Formal BNF grammar for .inkx, AST node types, and a complete annotated example.
+---
+
+# Grammar Specification
+
+This page is the authoritative reference for the `.inkx` file format. It documents the
+formal grammar, the AST node types the parser produces, and a complete worked example.
+
+---
+
+## BNF Grammar
+
+```text
+File         ::= PageDecl*
+
+PageDecl     ::= "page" Ident "(" StringLit ")" "{" Element "}"
+
+Element      ::= WidgetTag | TextContent
+
+WidgetTag    ::= Ident PositionalArg? AttrList? ( "{" Element* "}" | ";" )?
+
+PositionalArg ::= "(" StringLit ")"
+
+AttrList     ::= Attr+
+
+Attr         ::= Ident ( "." Ident )? "=" AttrValue
+
+AttrValue    ::= StringLit
+               | "{" Number "}"
+               | "{" BoolLit "}"
+               | "{" Expression "}"
+
+StringLit    ::= '"' [^"]* '"'
+
+Number       ::= "-"? [0-9]+ ( "." [0-9]+ )?
+
+BoolLit      ::= "true" | "false"
+
+Expression   ::= Ident ( "." Ident )* ( "(" ArgList? ")" )?
+
+ArgList      ::= Expression ( "," Expression )*
+
+TextContent  ::= StringLit
+               | BindingExpr
+
+BindingExpr  ::= "{" Ident "}"
+
+Ident        ::= [A-Za-z_] [A-Za-z0-9_]*
+```
+
+### Notes on the grammar
+
+- A `PageDecl` must contain **exactly one** `Element` at the top level. The parser rejects
+  pages with zero or more than one root element.
+- `WidgetTag` with no body (no `{ ... }`) may omit the braces entirely. The trailing `;` is
+  optional for leaf widgets but permitted for clarity.
+- `PositionalArg` is only valid on `Text` (display string) and `Image` (texture part name).
+  All other widgets use named attributes exclusively.
+- `TextContent` is only valid as a direct child of `Text`. Mixing `TextContent` and
+  `WidgetTag` children inside the same parent is a parse error.
+- Attribute keys are case-sensitive. `Gap` and `gap` are distinct identifiers (only `gap` is
+  recognized).
+- Dot-notation in `Attr` (`padding.top`, `margin.left`) is limited to the pairs `padding` and
+  `margin` with suffixes `top`, `bottom`, `left`, `right`.
+
+---
+
+## AST Node Types
+
+The parser produces a tree of the following node types. All nodes carry a `span` field
+(source range) used for error reporting.
+
+### `FileNode`
+
+Root of every parsed `.inkx` file.
+
+| Field   | Type         | Description                        |
+|---------|--------------|------------------------------------|
+| `pages` | `PageNode[]` | All page declarations in the file  |
+
+### `PageNode`
+
+Represents one `page Name("Title") { ... }` declaration.
+
+| Field     | Type          | Description                               |
+|-----------|---------------|-------------------------------------------|
+| `name`    | `string`      | Identifier (`PageName`)                   |
+| `title`   | `string`      | Display title from the positional string  |
+| `root`    | `ElementNode` | The single root element                   |
+
+### `ElementNode`
+
+Represents a widget tag.
+
+| Field        | Type            | Description                                                  |
+|--------------|-----------------|--------------------------------------------------------------|
+| `tag`        | `string`        | Widget type name (`VStack`, `Text`, `Button`, …)             |
+| `positional` | `string \| null` | Positional string argument, e.g. the text content of `Text` |
+| `attrs`      | `Attribute[]`   | All key-value attributes on the element                      |
+| `children`   | `(ElementNode \| TextNode)[]` | Child elements or text nodes            |
+
+### `TextNode`
+
+A plain string literal or binding expression appearing as direct content inside a `Text` widget.
+
+| Field  | Type                        | Description                               |
+|--------|-----------------------------|-------------------------------------------|
+| `kind` | `"literal" \| "expression"` | Whether this is a static string or binding|
+| `value`| `string`                    | The string literal or expression identifier|
+
+**Literal example:** `Text("Hello")` → `TextNode { kind: "literal", value: "Hello" }`
+
+**Expression example:** `Text("{score}")` → `TextNode { kind: "expression", value: "score" }`
+
+### `Attribute`
+
+A single attribute on an element.
+
+| Field   | Type       | Description                                                              |
+|---------|------------|--------------------------------------------------------------------------|
+| `key`   | `string`   | Attribute name, e.g. `"gap"`, `"padding.top"`                            |
+| `value` | `AttrValue`| The parsed value                                                          |
+
+### `AttrValue`
+
+A discriminated union of the four value kinds.
+
+| Kind         | Syntax example          | Runtime representation                                    |
+|--------------|-------------------------|-----------------------------------------------------------|
+| `String`     | `id="myWidget"`         | UTF-8 string literal                                      |
+| `Number`     | `gap={16}`              | 64-bit float                                              |
+| `Bool`       | `visible={false}`       | Boolean                                                   |
+| `Expression` | `opacity={GetAlpha()}`  | Unevaluated expression string, resolved at compile time   |
+
+---
+
+## Complete .inkx Example
+
+The following file demonstrates all major language features in one self-contained page.
+Line-by-line annotations follow the code block.
+
+```xml
+// A compact HUD overlay page with data bindings and compound widgets.
+page HudOverlay("HUD Overlay") {
+
+  Canvas {                                       // (1)
+
+    // ── Health bar ──────────────────────────────────────
+    VStack id="healthBlock"                      // (2)
+           margin={16}
+           gap={4} {
+
+      HStack gap={8} {
+        Image("ui_icon_health") width={24} height={24}
+        Text("{playerHealthPct}") style="caption"  // (3)
+      }
+
+      Rect id="healthBarBg"                      // (4)
+           width={200} height={8}
+           color="0.1, 0.1, 0.1"
+
+      Rect id="healthBarFill"                    // (5)
+           width={200} height={8}
+           color="0.871, 0.937, 0.941"
+
+    }
+
+    // ── Notification toast ──────────────────────────────
+    VStack id="toastBlock"
+           margin={32}
+           visible={false}                       // (6)
+           opacity={0.9} {
+
+      Border width={320} height={64}
+             thickness={1}
+             color="cyan"                        // (7)
+
+      Text("") id="toastMessage"                // (8)
+               style="default"
+               wrap={true}
+    }
+
+    // ── Settings button ─────────────────────────────────
+    Button id="btnOpenSettings"                  // (9)
+           label="Settings"
+
+  }
+
+}
+```
+
+**Annotations**
+
+1. `Canvas` is the root element. All children are positioned by their own `margin` values.
+2. `id="healthBlock"` allows Redscript to look up this widget via `GetWidget("healthBlock")`.
+   `margin={16}` offsets the block 16 px from the canvas origin on all sides.
+3. `"{playerHealthPct}"` is a binding expression. The compiler generates a call to the
+   getter `playerHealthPct` registered in the page's Redscript controller, producing an
+   `ExpressionNode` in the AST.
+4. Background rect uses a dark fill specified as a raw HDR RGB triple.
+5. Fill rect is the same size; the controller animates its width at runtime via `GetWidget`.
+6. `visible={false}` compiles to `SetVisible(false)` on the panel. The toast is shown by
+   calling `GetWidget("toastBlock").SetVisible(true)` from Redscript.
+7. `color="cyan"` resolves to the built-in `cyan` token (0.216, 0.847, 0.890).
+8. `Text("")` with an empty positional string is valid; the controller updates it via
+   `(GetWidget("toastMessage") as inkTextWidget).SetText(message)`.
+9. `Button` is a compound widget macro — it expands to the three-node subtree described in
+   the [Widgets Reference](/docs/inkx-syntax/widgets-reference).

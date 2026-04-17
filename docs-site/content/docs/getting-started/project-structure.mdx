@@ -1,0 +1,132 @@
+---
+title: Project Structure
+description: Mod directory layout, nightui.yml fields, and how NightUI discovers and registers mods at startup.
+---
+
+## Mod directory layout
+
+Each NightUI mod lives in its own subdirectory under `r6/nightui/`. The framework scans this root directory at startup and registers every subdirectory that contains a `nightui.yml` file.
+
+```
+Cyberpunk 2077/
+  r6/
+    nightui/
+      MyMod/
+        nightui.yml           # registration config — required
+        ui/
+          pages/
+            main.inkx         # entry page
+            settings.inkx     # additional page
+            detail.inkx
+          components/
+            RuleRow.inkx      # reusable component
+            StatusBadge.inkx
+          styles/
+            theme.inkx        # named style definitions
+```
+
+The `ui/` subdirectory structure (`pages/`, `components/`, `styles/`) matches what you declare in `nightui.yml`. You can use different names if you update the corresponding fields — but the layout above is the convention and what all NightUI examples use.
+
+Your mod's redscript file lives separately, in the standard redscript location:
+
+```
+Cyberpunk 2077/
+  r6/
+    scripts/
+      MyMod/
+        MyMod.reds
+```
+
+---
+
+## nightui.yml fields
+
+The `nightui.yml` file at the root of your mod directory is the only required file. NightUI reads it at startup to register the mod and configure injection.
+
+```yaml
+mod: "MyMod"
+entryPage: "main"
+pages: "ui/pages/"
+components: "ui/components/"
+styles: "ui/styles/"
+inject:
+  type: "hub-tab"
+  label: "MY MOD"
+  icon: "ico_inteli"
+```
+
+| Field | Required | Type | Description |
+|---|---|---|---|
+| `mod` | Yes | String | Unique mod identifier. Used as the key for all `NightUISetString`, `NightUISetInt`, and `NightUIOn` calls. Must be unique across all installed NightUI mods. |
+| `entryPage` | Yes | String | Page name to render when the mod's UI is opened. Resolved against the `pages` directory — `"main"` loads `ui/pages/main.inkx`. |
+| `pages` | Yes | String | Path to the pages directory, relative to `nightui.yml`. All `.inkx` files in this directory are available to the navigator. |
+| `components` | No | String | Path to the components directory, relative to `nightui.yml`. Components here are importable via `import MyComponent from "./components/MyComponent"`. |
+| `styles` | No | String | Path to the styles directory, relative to `nightui.yml`. Style definitions here are available to all pages and components in the mod. |
+| `inject.type` | Yes | String | Where to inject the mod's UI entry point. See [Injection types](#injection-types) below. |
+| `inject.label` | Yes for `hub-tab` | String | The label shown on the injected tab or button. Shown in the game's menu bar. Keep it short — the hub tab bar has limited horizontal space. |
+| `inject.icon` | No | String | Icon to show alongside the label. Must be a valid `CName` from the game's `ico_inteli` atlas set. Defaults to `ico_inteli` if omitted. |
+
+### Injection types
+
+| Type | Location | Notes |
+|---|---|---|
+| `hub-tab` | New tab in the hub menu alongside Backpack, Cyberware, and Stats | Multiple mods can each inject a tab; they stack left to right |
+| `hotkey` | No injection — you trigger `NightUI.Open("MyMod")` from a CET keybind | Requires CET; no automatic in-menu entry point |
+
+Additional injection types (`inventory-button`, `pause-menu-item`) are planned for later phases.
+
+---
+
+## Minimal nightui.yml
+
+For a simple mod that only needs a hub tab, `components` and `styles` are optional:
+
+```yaml
+mod: "MyMod"
+entryPage: "main"
+pages: "ui/pages/"
+inject:
+  type: "hub-tab"
+  label: "MY MOD"
+```
+
+---
+
+## Auto-discovery
+
+NightUI runs its discovery scan once during the RED4ext plugin load phase (`PostRegisterTypes`). The scan:
+
+1. Reads the directory listing of `r6/nightui/`
+2. For each subdirectory, checks for a `nightui.yml` file
+3. Parses the YAML and registers the mod in NightUI's internal registry
+4. Logs each registered mod to `red4ext/logs/red4ext.log`
+
+A successful scan for two mods looks like:
+
+```
+[NightUI] Plugin loaded. Scanning r6/nightui/ for mods...
+[NightUI] Registered mod: NightUITest (entry: main, inject: hub-tab "NIGHTUI")
+[NightUI] Registered mod: OutfitRules (entry: main, inject: hub-tab "OUTFITS")
+[NightUI] Discovery complete. 2 mod(s) registered.
+```
+
+Because discovery runs at plugin load time — before the game's main menu appears — all registered mods are available as soon as any UI screen opens. There is no hot-reload of `nightui.yml` during a session. Changes to `nightui.yml` require a game restart to take effect.
+
+### Naming conflicts
+
+If two mods declare the same `mod` name, the second one wins and a warning is logged. To avoid conflicts, use a name specific enough to identify your mod (`"OutfitRules"` rather than `"Rules"`).
+
+### Missing pages
+
+If `entryPage` points to a file that does not exist, NightUI logs an error when the tab is selected and renders an error message widget in place of the page. Other registered mods are unaffected.
+
+---
+
+## File naming conventions
+
+- Page files use lowercase kebab-case: `main.inkx`, `rules-editor.inkx`, `rule-detail.inkx`
+- Component files use PascalCase matching the component name: `RuleRow.inkx`, `StatusBadge.inkx`
+- Style files use lowercase kebab-case: `theme.inkx`, `list-styles.inkx`
+- The redscript file conventionally matches the mod name: `MyMod.reds`
+
+These are conventions, not enforced rules. NightUI resolves files by the paths you declare in `nightui.yml`, not by name patterns.

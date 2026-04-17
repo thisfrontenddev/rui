@@ -1,0 +1,154 @@
+---
+title: Pages and Layout
+description: How to declare pages and compose layout containers in .inkx files.
+---
+
+# Pages and Layout
+
+Every `.inkx` file is composed of one or more **page declarations**. Pages map directly to
+`inkWidget` subtrees that the NightUI runtime registers and can inject into Cyberpunk 2077's
+widget hierarchy.
+
+## Page Declaration
+
+```xml
+page PageName("Display Title") {
+  // single root element
+}
+```
+
+- `PageName` — the identifier used to reference this page from Redscript (e.g. `NightUI.OpenPage("PageName")`).
+- `"Display Title"` — the human-readable title exposed to the runtime and used by default tab labels.
+- The body must contain **exactly one root element**. Wrapping everything in a single layout container is the standard approach.
+
+### Minimal example
+
+```xml
+page MainMenu("Main Menu") {
+  VStack {
+    Text("Hello, Night City")
+  }
+}
+```
+
+---
+
+## Layout Containers
+
+NightUI provides three first-class layout containers that mirror the underlying ink widget hierarchy.
+
+### VStack
+
+Maps to `inkVerticalPanelWidget`. Children are arranged top-to-bottom.
+
+| Attribute | Effect |
+|-----------|--------|
+| `gap`     | Bottom margin applied to every child except the last |
+| `padding` | Inner padding on all sides |
+
+```xml
+VStack gap={12} padding={16} {
+  Text("First item")
+  Text("Second item")
+  Text("Third item")
+}
+```
+
+The `gap` value is realized as `margin.bottom` on each child widget at compile time — there is no
+runtime flex-gap equivalent in the ink system.
+
+### HStack
+
+Maps to `inkHorizontalPanelWidget`. Children are arranged left-to-right.
+
+| Attribute | Effect |
+|-----------|--------|
+| `gap`     | Right margin applied to every child except the last |
+| `padding` | Inner padding on all sides |
+
+```xml
+HStack gap={8} {
+  Text("Label:")
+  Text("Value")
+}
+```
+
+### Canvas
+
+Maps to `inkCanvasWidget`. Children are positioned freely using `margin` as an absolute offset
+from the top-left corner of the canvas.
+
+```xml
+Canvas {
+  Text("Anchored text") margin={32}
+  Image("ui_icon_cp2077") margin={0}
+}
+```
+
+Use `Canvas` when you need overlapping elements or pixel-precise placement. For most UI layouts
+`VStack` and `HStack` are preferred because they respond correctly to resolution scaling.
+
+---
+
+## Nesting Example — Settings Page Layout
+
+The following example shows a realistic settings page with a header, a scrollable content area,
+and a footer action bar. It demonstrates all three container types working together.
+
+```xml
+page Settings("Settings") {
+  VStack padding={32} gap={0} {
+
+    // ── Header ──────────────────────────────────────────────
+    HStack gap={16} {
+      Text("Settings") style="heading"
+      Canvas {
+        Image("ui_icon_close") id="btnClose"
+      }
+    }
+
+    // ── Scrollable body ─────────────────────────────────────
+    ScrollArea id="settingsScroll" {
+      VStack gap={24} padding={16} {
+
+        // Graphics section
+        VStack gap={8} {
+          Text("Graphics") style="subheading"
+          HStack gap={12} {
+            Text("Resolution") style="caption"
+            TextInput id="inputResolution" placeholder="1920x1080"
+          }
+          HStack gap={12} {
+            Text("V-Sync") style="caption"
+            Button id="btnVsync" label="Off"
+          }
+        }
+
+        // Audio section
+        VStack gap={8} {
+          Text("Audio") style="subheading"
+          HStack gap={12} {
+            Text("Master volume") style="caption"
+            TextInput id="inputVolume" placeholder="100"
+          }
+        }
+
+      }
+    }
+
+    // ── Footer ───────────────────────────────────────────────
+    HStack gap={12} {
+      Button id="btnSave"    label="Save"
+      Button id="btnDiscard" label="Discard"
+    }
+
+  }
+}
+```
+
+Key points illustrated above:
+
+- The page has a single `VStack` root.
+- `ScrollArea` wraps only the body section; the header and footer remain fixed.
+- `Button` is a compound widget — see the [Widgets Reference](/docs/inkx-syntax/widgets-reference) for its expansion.
+- `style` is a text-preset shorthand — see [Styling and Attributes](/docs/inkx-syntax/styling-and-attributes) for the full list.

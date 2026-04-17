@@ -1,0 +1,147 @@
+---
+title: Styling and Attributes
+description: Common attributes, syntax rules, text style presets, and color defaults.
+---
+
+# Styling and Attributes
+
+## Attribute Syntax
+
+Attributes are written as `name=value` pairs on the opening tag of any element.
+
+**Strings** use double quotes:
+
+```xml
+Text("label") id="myLabel"
+TextInput placeholder="Enter value..."
+```
+
+**Numbers and expressions** use curly braces:
+
+```xml
+VStack gap={16} padding={8}
+Rect opacity={0.5}
+```
+
+**Booleans** also use curly braces:
+
+```xml
+TextInput password={true}
+Button disabled={false}
+ScrollArea scrollbar={true}
+```
+
+**Binding expressions** inside text content use curly braces within the string or inline:
+
+```xml
+Text("Health: {currentHealth}")
+Text("{playerName}")
+```
+
+Attribute order does not matter. Duplicate attributes on the same element are a compile error.
+
+---
+
+## Common Attributes
+
+These attributes are accepted by every widget unless otherwise noted.
+
+| Attribute | Type   | Default     | Description |
+|-----------|--------|-------------|-------------|
+| `id`      | string | none        | Stable identifier. Used to look up the widget from Redscript via `GetWidget("id")`. Must be unique within the page. |
+| `padding` | number | `0`         | Uniform inner padding in pixels on all four sides. |
+| `margin`  | number | `0`         | Uniform outer margin in pixels on all four sides. On `Canvas` children, sets the absolute offset from the canvas origin. |
+| `gap`     | number | `0`         | Spacing between children. On `VStack` compiles to `margin.bottom`; on `HStack` to `margin.right`. Not valid on leaf widgets. |
+| `visible` | bool   | `true`      | When `false`, compiles to `SetVisible(false)`. The widget still occupies layout space (use `opacity` to hide without affecting layout if needed). |
+| `opacity` | number | `1.0`       | Alpha value 0–1. Compiles to `SetOpacity(value)`. |
+| `width`   | number | auto        | Fixed width in pixels. When omitted, the widget sizes to its content. |
+| `height`  | number | auto        | Fixed height in pixels. When omitted, the widget sizes to its content. |
+
+### Four-sided padding and margin
+
+When you need per-side control, use the dot-suffix form. The shorthand `padding={N}` is
+equivalent to setting all four sides to `N`.
+
+```xml
+VStack padding.top={32} padding.bottom={16} padding.left={24} padding.right={24}
+```
+
+The same syntax applies to `margin`.
+
+---
+
+## Text Style Presets
+
+The `style` attribute on `Text` selects a named preset. Presets set the font family, size,
+and weight together.
+
+| Preset name   | Font family  | Size | Weight      | Typical use                          |
+|---------------|--------------|------|-------------|--------------------------------------|
+| `heading`     | Rajdhani     | 50pt | Semi-Bold   | Page titles, section headers         |
+| `subheading`  | Rajdhani     | 36pt | Semi-Bold   | Sub-section labels, card headers     |
+| `caption`     | Rajdhani     | 20pt | Regular     | Helper text, labels beside inputs    |
+| `default`     | Rajdhani     | 28pt | Regular     | Body text, button labels, list items |
+
+```xml
+Text("Settings")      style="heading"
+Text("Graphics")      style="subheading"
+Text("Resolution")    style="caption"
+Text("Change setting with this control") // uses "default" automatically
+```
+
+If `style` is omitted, the compiler applies `default`.
+
+### Overriding font size
+
+Use `fontSize` to change the point size while keeping the rest of the preset intact:
+
+```xml
+Text("Big caption") style="caption" fontSize={28}
+```
+
+`fontSize` is always interpreted in points and must be a positive number.
+
+---
+
+## Colors
+
+Colors in `.inkx` are specified as HDR color tokens using normalized floating-point RGB
+components in the range 0–1. An optional fourth component sets alpha (defaults to 1.0).
+
+```xml
+// Explicit color on a shape
+Rect color="0.1, 0.1, 0.1"
+
+// Tint on an image
+Image("icon") tint="0.216, 0.847, 0.890"
+```
+
+### Built-in color defaults
+
+| Context        | Token name  | HDR value (R, G, B)          | Notes                                     |
+|----------------|-------------|------------------------------|-------------------------------------------|
+| Text           | `text`      | 0.871, 0.937, 0.941          | Off-white with a faint cyan cast; matches the game's UI text baseline |
+| Button fill    | `cyan`      | 0.216, 0.847, 0.890          | The game's standard interactive cyan      |
+| Button label   | `text`      | 0.871, 0.937, 0.941          | Inherits the text default                 |
+
+The `color` attribute on `Text` overrides the preset text color:
+
+```xml
+Text("Warning") color="1.0, 0.4, 0.2"
+```
+
+### Named color tokens (shorthand)
+
+A handful of semantic names are pre-defined and resolve to the values above:
+
+| Shorthand  | Resolves to                  |
+|------------|------------------------------|
+| `white`    | 1.0, 1.0, 1.0                |
+| `black`    | 0.0, 0.0, 0.0                |
+| `cyan`     | 0.216, 0.847, 0.890          |
+| `text`     | 0.871, 0.937, 0.941          |
+| `divider`  | 0.871, 0.937, 0.941 @ 0.15   |
+
+```xml
+Rect color="divider" height={1}
+```

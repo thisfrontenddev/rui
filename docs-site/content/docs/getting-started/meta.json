@@ -1,4 +1,5 @@
 {
   "title": "Getting Started",
-  "pages": ["index"]
+  "pages": ["index", "installation", "first-mod-ui", "project-structure"],
+  "defaultOpen": true
 }

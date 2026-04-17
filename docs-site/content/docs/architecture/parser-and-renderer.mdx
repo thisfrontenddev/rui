@@ -1,0 +1,223 @@
+---
+title: Parser and Renderer
+description: How .inkx source is tokenised, parsed into an AST, and then walked by the renderer to produce a live ink widget tree.
+---
+
+# Parser and Renderer
+
+The parser pipeline converts raw `.inkx` text into an abstract syntax tree. The renderer
+then walks that tree, creating real ink widgets through RTTI calls and wiring any data
+bindings to observables.
+
+---
+
+## Parser Pipeline
+
+```
+.inkx source
+     │
+     ▼
+  Lex()  ──► LexResult { tokens, errors }
+     │
+     ▼
+ Parse()  ──► ParseResult { unique_ptr<PageNode>, errors }
+     │
+     ▼
+  PageNode (AST root)
+```
+
+Both stages report errors as `"file:line:col: message"` strings rather than throwing,
+so the caller can collect all diagnostics before deciding whether to abort.
+
+---
+
+## Lexer
+
+`Lex(source, filename)` in `plugin/src/parser/Lexer.hpp` produces a flat `vector<Token>`.
+Each token carries its `TokenType`, raw string `value`, and a `SourceLocation`
+(file, line, column).
+
+### Token Types
+
+| Category | Types |
+|---|---|
+| Keywords | `Page`, `Component`, `Import`, `From`, `Use`, `Atlas`, `Font`, `Styles`, `If`, `Else` |
+| Literals | `Identifier`, `StringLiteral`, `NumberLiteral`, `TextContent` |
+| Tag punctuation | `LAngle` (`<`), `RAngle` (`>`), `LAngleSlash` (`</`), `SlashRAngle` (`/>`) |
+| Block punctuation | `LBrace` (`{`), `RBrace` (`}`) |
+| Other symbols | `LParen`, `RParen`, `Equals`, `Comma`, `Dot`, `Colon`, `Semicolon`, `Plus`, `Minus`, `Star`, `Slash`, `Bang`, `Question`, `Arrow` (`=>`) |
+| Special | `Comment`, `Eof`, `Error` |
+
+`TextContent` tokens are bare character sequences found between tags — they become
+`TextNode` children in the AST. `Error` tokens carry a diagnostic message in `value`
+and are emitted instead of throwing so the lexer can continue past bad input.
+
+---
+
+## Parser
+
+`Parse(tokens)` in `plugin/src/parser/Parser.hpp` is a **recursive-descent** parser
+implemented as an internal `ParserState` class. It calls four main methods:
+
+### `ParsePage`
+
+Matches the top-level `page Name("Title") { ... }` declaration. Expects exactly one
+root element inside the braces, which becomes `PageNode::root`.
+
+```
+Expect(Page) → Expect(Identifier) → Expect("(") → Expect(StringLiteral) → Expect(")")
+  → Expect("{") → ParseElement() → Expect("}")
+```
+
+### `ParseElement`
+
+Matches `<Tag attr=val ...>children</Tag>` or the self-closing form `<Tag ... />`.
+After consuming the opening tag and attributes, it loops over children until it sees
+`</` or EOF, dispatching to `ParseElement`, `ParseExpressionChild`, or a `TextNode`
+depending on the next token.
+
+### `ParseAttributes`
+
+Each attribute is consumed by `ParseAttribute`, which handles three value forms:
+
+| Form | Example | Stored as |
+|---|---|---|
+| Boolean (no `=`) | `<Button disabled />` | `AttrValue::Bool`, value `"true"` |
+| String literal | `style="heading"` | `AttrValue::String` |
+| Expression | `padding={20}`, `visible={isActive}` | `AttrValue::Expression`, raw expression text |
+
+Attribute names can include `:` (for `bind:text`) and `-` (for `hold-confirm`).
+
+### `ParseChildren`
+
+Child parsing happens inside `ParseElement`'s loop:
+
+- `<` → recursive `ParseElement` call.
+- `{` → `ParseExpressionChild`, which reads until the matching `}` and wraps
+  the contents in an `ExpressionNode`.
+- `TextContent` token → `TextNode`.
+
+---
+
+## AST Nodes
+
+| Node | Fields | Used for |
+|---|---|---|
+| `PageNode` | `name`, `title`, `unique_ptr<ElementNode> root` | The top-level page declaration |
+| `ElementNode` | `tag`, `vector<Attribute> attributes`, `vector<ChildNode> children`, `selfClosing` | Any widget element |
+| `TextNode` | `text` | Bare text content between tags |
+| `ExpressionNode` | `expression` | `{observableName}` binding expression |
+
+`ChildNode` is a `std::variant<unique_ptr<ElementNode>, unique_ptr<TextNode>, unique_ptr<ExpressionNode>>`.
+
+---
+
+## Renderer
+
+`RenderPage(page, parentWidget, ctx)` in `plugin/src/renderer/Renderer.hpp` walks the
+`PageNode` AST and produces a `RenderedPage`:
+
+```cpp
+struct RenderedPage {
+    RED4ext::WeakHandle<RED4ext::IScriptable> rootWidget;
+    std::unordered_map<std::string, RED4ext::WeakHandle<RED4ext::IScriptable>> idMap;
+};
+```
+
+All ink widget creation and configuration goes through RTTI helpers defined in the
+anonymous namespace of `Renderer.cpp` — no ink widget headers are included directly.
+
+### Tag Dispatch: `kTagToWidgetType`
+
+The `kTagToWidgetType` map translates `.inkx` tag names to the RTTI class names used
+in `AddChild`:
+
+| Tag | Ink Widget Type |
+|---|---|
+| `VStack` | `inkVerticalPanelWidget` |
+| `HStack` | `inkHorizontalPanelWidget` |
+| `Canvas` | `inkCanvasWidget` |
+| `Flex` | `inkFlexWidget` |
+| `ScrollArea` | `inkScrollAreaWidget` |
+| `Text` | `inkTextWidget` |
+| `TextInput` | `inkTextInputWidget` |
+| `Image` | `inkImageWidget` |
+| `Rect` | `inkRectangleWidget` |
+| `Circle` | `inkCircleWidget` |
+| `Border` | `inkBorderWidget` |
+
+`Button` is not in the map — it is intercepted before the lookup and handled by
+`RenderButton`.
+
+### RTTI Helpers
+
+Each RTTI helper follows the same pattern: resolve the class, resolve the function or
+property, build a `StackArgs_t`, then call `RED4ext::ExecuteFunction`.
+
+Key helpers used during rendering:
+
+| Helper | RTTI target | Purpose |
+|---|---|---|
+| `AddChild(parent, typeName, ctx)` | `inkCompoundWidget::AddChild` | Create and attach a child widget, returns `WeakHandle` |
+| `CallSetText(widget, text, ctx)` | `inkTextWidget::SetText` | Set label text |
+| `SetFontFamily(widget, path, style)` | `inkTextWidget::SetFontFamily` | Set font resource and style variant |
+| `SetFontSize(widget, size)` | `inkTextWidget::SetFontSize` | Set point size |
+| `SetTintColor(widget, r, g, b, a)` | `inkWidget::SetTintColor` | Set HDRColor tint |
+| `SetMargin(widget, l, t, r, b)` | `inkWidget::SetMargin` | Set `inkMargin` (used for both margin and padding) |
+| `SetChildMargin(widget, l, t, r, b)` | `inkCompoundWidget::SetChildMargin` | Realise `gap` attribute as child spacing |
+| `SetInteractive(widget, bool)` | `inkWidget::SetInteractive` | Enable pointer events |
+| `SetFitToContent(widget, bool)` | `inkWidget::SetFitToContent` | Auto-size to children |
+
+### Button Rendering: Compound Widget
+
+`Button` is the only compound widget with special handling. `RenderButton` constructs
+a four-widget hierarchy instead of a single ink widget:
+
+```
+inkHorizontalPanelWidget  (container — receives id, SetInteractive(true))
+├── inkRectangleWidget     (background — Fill anchor, 15% opacity, CP2077 cyan tint)
+└── inkTextWidget          (label — Raj Semi-Bold 28pt, 24px horizontal padding)
+```
+
+The container widget is the one registered in `idMap` under the element's `id`
+attribute, so `NightUIOn` can attach `RegisterToCallback` to it.
+
+### Expression Binding
+
+When `RenderElement` encounters an `ExpressionNode` child inside a `Text` element, it
+subscribes to the named observable:
+
+1. Call `NightUISystem::Get().GetOrCreateObservable(modName, expression)` to get or
+   create the `Observable<string>`.
+2. If the observable already has a value, call `CallSetText` immediately with the
+   current value.
+3. Subscribe a lambda that captures a `WeakHandle` to the text widget. When the
+   observable fires, the lambda re-resolves `inkTextWidget::SetText` via RTTI and
+   calls it — if the widget has been destroyed the `Expired()` check short-circuits.
+
+```cpp
+auto wh = widgetHandle;
+obs->Subscribe([wh](const std::string& value) {
+    if (wh.Expired()) return;
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls  = rtti->GetClass("inkTextWidget");
+    auto* fn   = cls ? cls->GetFunction("SetText") : nullptr;
+    if (!fn) return;
+    RED4ext::CString str(value.c_str());
+    RED4ext::StackArgs_t args;
+    args.emplace_back(rtti->GetType("String"), &str);
+    RED4ext::ExecuteFunction(wh.instance, fn, nullptr, args);
+});
+```
+
+Before a re-render, `NightUISystem::ClearBindings(modName)` is called to drop all
+subscriptions so stale widget handles are not held.
+
+### ID Map and `StoreWidgetIdMap`
+
+Every element that has an `id` attribute has its `WeakHandle` inserted into
+`RenderedPage::idMap` during rendering. After `RenderPage` returns,
+`RenderPageIntoWidget` calls `NightUISystem::StoreWidgetIdMap` to move this map into
+the `RegisteredMod::widgetIdMap`. Subsequent `NightUIGetWidgetByID` calls look up
+handles from this stored map, which is what allows `NightUIOn` in redscript to resolve
+widget references after the render has completed.

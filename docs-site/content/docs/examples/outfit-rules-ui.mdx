@@ -1,0 +1,71 @@
+---
+title: Outfit Rules UI
+description: OutfitRules walkthrough — multiple buttons with shared callbacks.
+---
+
+The second test mod demonstrates multiple buttons wired to callbacks on the same page.
+
+## The .inkx page
+
+`test-mod-2/ui/pages/main.inkx`:
+
+```xml
+page OutfitMain("Outfit Rules") {
+  <VStack padding={20} gap={16}>
+    <Text style="heading">Outfit Rules</Text>
+    <Text>Context-based outfit switching</Text>
+    <HStack gap={12}>
+      <Button id="add-rule">Add Rule</Button>
+      <Button id="edit-rule">Edit Rule</Button>
+    </HStack>
+    <VStack gap={8}>
+      <Text style="subheading">Active Rules</Text>
+      <HStack gap={8}>
+        <Text>Total rules:</Text>
+        <Text>{ruleCount}</Text>
+      </HStack>
+      <HStack gap={8}>
+        <Text>Combat:</Text>
+        <Text>MaxTac Armor</Text>
+      </HStack>
+      <HStack gap={8}>
+        <Text>Stealth:</Text>
+        <Text>Netrunner Suit</Text>
+      </HStack>
+      <HStack gap={8}>
+        <Text>Casual:</Text>
+        <Text>V's Default</Text>
+      </HStack>
+    </VStack>
+  </VStack>
+}
+```
+
+## The callback
+
+Both buttons share the same callback — it increments a rule count:
+
+```swift
+@addMethod(SubMenuPanelLogicController)
+protected cb func OnAddRuleClick(evt: ref<inkPointerEvent>) -> Bool {
+    if evt.IsAction(n"click") {
+        let count = NightUIGetInt("OutfitRules", "ruleCount") + 1;
+        NightUISetInt("OutfitRules", "ruleCount", count);
+    }
+}
+```
+
+Wired after render:
+
+```swift
+NightUIOn(modName, "add-rule", n"OnClick", this, n"OnAddRuleClick");
+NightUIOn(modName, "edit-rule", n"OnClick", this, n"OnAddRuleClick");
+```
+
+## What this demonstrates
+
+- Multiple buttons on one page
+- Shared callback for different buttons
+- Data binding with `{ruleCount}`
+- Multiple text style presets in one page (heading + subheading)
+- Static and dynamic content mixed in the same layout

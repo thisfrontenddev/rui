@@ -1,0 +1,135 @@
+---
+title: Event Handling
+description: How to register event listeners on .inkx widgets and respond to user interaction.
+---
+
+# Event Handling
+
+NightUI routes ink input events — clicks, hovers, presses — back to your Redscript controller through a single registration function. You declare which widget you're listening to, which event you care about, and what callback to invoke.
+
+---
+
+## NightUIOn
+
+```swift
+NightUIOn(modName: String, widgetId: String, event: String, target: ref<IScriptable>, callback: String) -> Void
+```
+
+### Parameters
+
+| Parameter  | Type                 | Description |
+|------------|----------------------|-------------|
+| `modName`  | `String`             | Your mod's identifier. Must match the value used with `NightUIRenderPage`. |
+| `widgetId` | `String`             | The `id` attribute of the target widget in your `.inkx` template. Supports trailing wildcards (see below). |
+| `event`    | `String`             | The event name to listen for, e.g. `"OnClick"`. |
+| `target`   | `ref<IScriptable>`   | The Redscript object that owns the callback method — typically `this`. |
+| `callback` | `String`             | Name of the method on `target` to invoke. The method must accept a single `inkPointerEvent` parameter. |
+
+---
+
+## Basic click handler example
+
+### .inkx template
+
+Assign an `id` to any widget you want to listen to. The id is how NightUI locates the widget at registration time.
+
+```xml
+<Page id="settings-panel">
+  <Column>
+    <Button id="save-btn">Save Settings</Button>
+    <Button id="reset-btn">Reset to Defaults</Button>
+  </Column>
+</Page>
+```
+
+### Controller
+
+Register listeners **after** a successful `NightUIRenderPage` call. The widget tree must exist before you can attach listeners to it.
+
+```swift
+public class SettingsController extends inkGameController {
+
+  protected cb func OnInitialize() -> Void {
+    let rendered = NightUIRenderPage("MyMod", "settings-panel");
+    if rendered {
+      NightUIOn("MyMod", "save-btn",   "OnClick", this, "OnSaveClicked");
+      NightUIOn("MyMod", "reset-btn",  "OnClick", this, "OnResetClicked");
+    }
+  }
+
+  protected cb func OnSaveClicked(evt: inkPointerEvent) -> Bool {
+    if evt.IsAction(n"click") {
+      // handle save
+    }
+    return false;
+  }
+
+  protected cb func OnResetClicked(evt: inkPointerEvent) -> Bool {
+    if evt.IsAction(n"click") {
+      // handle reset
+    }
+    return false;
+  }
+}
+```
+
+The `evt.IsAction(n"click")` guard is recommended even for `OnClick` listeners because ink can deliver multiple pointer actions through the same callback path depending on widget type.
+
+---
+
+## Available events
+
+All events deliver an `inkPointerEvent` to the callback. The most commonly used action name to check inside a callback is `n"click"` for `OnClick`, but the event object carries full pointer state regardless of which event triggered the call.
+
+| Event name    | Fires when                                        | Delivered type      |
+|---------------|---------------------------------------------------|---------------------|
+| `OnClick`     | A full press-and-release cycle completes          | `inkPointerEvent`   |
+| `OnPress`     | The primary button is pressed down                | `inkPointerEvent`   |
+| `OnRelease`   | The primary button is released                    | `inkPointerEvent`   |
+| `OnHoverOver` | The pointer enters the widget's bounding rect     | `inkPointerEvent`   |
+| `OnHoverOut`  | The pointer leaves the widget's bounding rect     | `inkPointerEvent`   |
+
+---
+
+## Wildcard matching
+
+`widgetId` supports a single trailing wildcard (`*`) to register one listener across a group of similarly-named widgets.
+
+```swift
+// Matches: "rule-1", "rule-2", "rule-combat", "rule-passive", etc.
+NightUIOn("MyMod", "rule-*", "OnClick", this, "OnRuleClicked");
+```
+
+```swift
+protected cb func OnRuleClicked(evt: inkPointerEvent) -> Bool {
+  if evt.IsAction(n"click") {
+    // NightUI sets evt.GetTarget().GetName() to the matched widget id
+    let widgetId: CName = evt.GetTarget().GetName();
+    // parse the id to determine which rule was clicked
+  }
+  return false;
+}
+```
+
+**Restrictions:**
+
+- The wildcard must be at the **end** of the pattern. `"rule-*-active"` and `"*-btn"` are not valid and will not match anything.
+- Only one wildcard per pattern is supported.
+- The wildcard matches any non-empty suffix, including suffixes that contain hyphens.
+
+---
+
+## Timing: always register after render
+
+`NightUIOn` looks up the widget by id in the live widget tree. If the tree does not yet exist, or has been rebuilt by a second `NightUIRenderPage` call, the registration is silently dropped.
+
+The correct pattern is always:
+
+```swift
+let rendered = NightUIRenderPage("MyMod", "my-page");
+if rendered {
+  NightUIOn("MyMod", "my-btn", "OnClick", this, "OnMyBtnClicked");
+}
+```
+
+If you call `NightUIRenderPage` again (for example after a data-driven layout change), re-register all listeners immediately afterward — the previous registrations do not survive a re-render.

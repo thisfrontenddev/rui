@@ -1,0 +1,84 @@
+---
+title: Architecture Overview
+description: How NightUI's C++ plugin and redscript layer fit together, and how data flows from mod config to live ink widgets.
+---
+
+# Architecture Overview
+
+NightUI is a two-layer system. The lower layer is a **C++ RED4ext plugin** that owns all
+native work: scanning for mods, parsing `.inkx` source files, managing observables, and
+driving the ink widget renderer through RTTI calls. The upper layer is a single
+**redscript file** (`NightUI.reds`) that hooks into the game's existing UI controllers
+to inject tabs, create content panels, and wire callbacks — with every heavy operation
+delegated back to the C++ layer via native function calls.
+
+---
+
+## Data Flow
+
+```
+nightui.yml ──► NightUISystem.Initialize()
+                └─► RegisteredMod { config, basePath }
+
+.inkx file ──► Lexer ──► tokens ──► Parser ──► PageNode (AST)
+                                                   │
+                                                   ▼
+                                          Renderer.RenderPage()
+                                                   │
+                                         RTTI helpers (AddChild,
+                                         CallSetText, SetFontFamily,
+                                         SetInteractive, …)
+                                                   │
+                                                   ▼
+                                           ink widget tree
+                                                   │
+                                    ┌──────────────┘
+                                    ▼
+                            widgetIdMap  ──► StoreWidgetIdMap()
+                            (id → WeakHandle<inkWidget>)
+
+redscript ──► NightUIOn(modName, widgetId, n"OnClick", …)
+                └─► GetWidgetByID → w.RegisterToCallback(event, target, callback)
+
+user click ──► engine event ──► callback fires in redscript
+                └─► NightUISetInt(modName, name, value)
+                        └─► Observable<string>.Set(value)
+                                └─► subscriber lambda ──► RTTI SetText ──► widget updates
+```
+
+---
+
+## Key Components
+
+| Component | Language | Location | Responsibility |
+|---|---|---|---|
+| `NightUISystem` | C++ | `plugin/src/NightUI.hpp` | Singleton; owns `mods_` map of `RegisteredMod`; entry point for all native calls |
+| `Lexer` | C++ | `plugin/src/parser/Lexer.hpp` | Tokenises `.inkx` source into a flat `Token` list |
+| `Parser` | C++ | `plugin/src/parser/Parser.hpp` | Recursive-descent; produces a `PageNode` AST from the token list |
+| `Renderer` | C++ | `plugin/src/renderer/Renderer.hpp` | Walks the AST; creates ink widgets via RTTI; populates `idMap` |
+| `ModConfig` | C++ | `plugin/src/config/ModConfig.hpp` | YAML parser for `nightui.yml`; holds mod metadata and inject settings |
+| `Observable<T>` | C++ | `plugin/src/runtime/Observable.hpp` | Type-safe reactive value; `Set` notifies all subscriber lambdas |
+| `Binder` | C++ | `plugin/src/runtime/Binder.hpp` | Tracks subscription IDs per mod so they can be bulk-cancelled on re-render |
+| `Main.cpp` | C++ | `plugin/src/Main.cpp` | RED4ext entry points (`Main`, `Query`, `Supports`); registers all native functions |
+| `NightUI.reds` | Redscript | `redscript/NightUI.reds` | Tab injection, content panel, tab switching, render dispatch, callback wiring |
+
+---
+
+## Layer Boundaries
+
+### Native functions via RTTI
+
+The redscript layer never calls C++ directly. Instead, `PostRegisterTypes()` in `Main.cpp`
+registers a set of global functions (e.g. `NightUIRenderPage`, `NightUISetInt`,
+`NightUIGetWidgetByID`) into the RTTI system. Redscript declares these with `native func`
+and calls them as if they were ordinary script functions. The RTTI machinery handles
+parameter marshalling through `CStackFrame`.
+
+### Renderer and RTTI calls
+
+The renderer creates and configures every widget through RTTI rather than compiled-in
+ink widget constructors. It resolves class pointers (`rtti->GetClass("inkTextWidget")`),
+resolves function pointers (`cls->GetFunction("SetText")`), and dispatches calls via
+`RED4ext::ExecuteFunction`. This means NightUI does not need to statically link against
+any ink widget headers — the full widget API is available dynamically at runtime from
+the game's own type registry.

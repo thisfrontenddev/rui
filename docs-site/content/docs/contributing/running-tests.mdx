@@ -1,0 +1,126 @@
+---
+title: Running Tests
+description: How to build and run NightUI's Catch2 unit test suite, filter tests, and add new test cases.
+---
+
+# Running Tests
+
+## Running the Full Suite
+
+Build and run in one step:
+
+```bash
+cmake --build build --config Release && build/tests/Release/NightUITests.exe
+```
+
+Or, if you have already built, run the executable directly:
+
+```bash
+build/tests/Release/NightUITests.exe
+```
+
+### Expected Output
+
+A passing run produces 136 assertions across 29 test cases:
+
+```
+===============================================================================
+All tests passed (136 assertions in 29 test cases)
+```
+
+---
+
+## Test Files
+
+| File | Module tested |
+|------|--------------|
+| `tests/test_lexer.cpp` | Lexer |
+| `tests/test_parser.cpp` | Parser |
+| `tests/test_observable.cpp` | Observable |
+| `tests/test_config.cpp` | ModConfig |
+
+The entry point (`test_main.cpp`) is a bare Catch2 session file with no test cases of its own.
+
+---
+
+## Filtering with Catch2
+
+Run only tests for a specific module by tag:
+
+```bash
+# All lexer tests
+build/tests/Release/NightUITests.exe "[lexer]"
+
+# All parser tests
+build/tests/Release/NightUITests.exe "[parser]"
+```
+
+Run a single test case by name:
+
+```bash
+build/tests/Release/NightUITests.exe "Lexer tokenises a bare text node"
+```
+
+List all test names without running them:
+
+```bash
+build/tests/Release/NightUITests.exe --list-tests
+```
+
+---
+
+## What Is and Is Not Covered
+
+### Unit-tested (automated)
+
+| Component | Test file |
+|-----------|-----------|
+| Lexer — tokenisation of all token types | `test_lexer.cpp` |
+| Parser — valid and invalid AST construction | `test_parser.cpp` |
+| Observable — subscribe, notify, unsubscribe | `test_observable.cpp` |
+| ModConfig — JSON load, defaults, missing fields | `test_config.cpp` |
+
+### Manually tested in-game
+
+The following components have no automated tests because they depend on live RTTI and the game's
+ink widget system:
+
+- **Renderer** — requires a running game process and RED4ext.SDK
+- **Native Redscript functions** — require the game's Redscript VM
+- **Redscript bindings** (`NightUI.reds`) — require the full plugin and game runtime
+
+For renderer and binding changes, use the `test-mod` and `test-mod-2` mods in the repository
+root as smoke-test fixtures. Deploy them alongside the plugin and verify the expected widgets
+appear in-game.
+
+---
+
+## Adding New Tests
+
+1. Create a new file named `test_<module>.cpp` inside the `tests/` directory.
+2. Add it to the executable in `tests/CMakeLists.txt`:
+
+```cmake
+add_executable(NightUITests
+    test_main.cpp
+    test_lexer.cpp
+    test_parser.cpp
+    test_observable.cpp
+    test_config.cpp
+    test_<module>.cpp          # <-- add here
+    ../plugin/src/parser/Lexer.cpp
+    ../plugin/src/parser/Parser.cpp
+    ../plugin/src/config/ModConfig.cpp
+)
+```
+
+3. If your tests cover a new source file, add its `.cpp` to the same executable target so it
+   compiles without the RED4ext headers.
+4. Tag every `TEST_CASE` with a module tag to keep filtering consistent:
+
+```cpp
+TEST_CASE("MyModule does X", "[mymodule]") {
+    // ...
+    REQUIRE(result == expected);
+}
+```

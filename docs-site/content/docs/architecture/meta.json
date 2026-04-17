@@ -1,0 +1,4 @@
+{
+  "title": "Architecture",
+  "pages": ["overview", "cpp-plugin-and-rtti", "parser-and-renderer", "redscript-bridge"]
+}

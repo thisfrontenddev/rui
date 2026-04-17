@@ -1,8 +1,77 @@
 ---
 title: Introduction
-description: What NightUI is, what it does, and who it's for.
+description: NightUI is a declarative .inkx UI framework for Cyberpunk 2077 mods that renders directly to native Ink widgets.
 ---
 
-# Introduction
+## What is NightUI?
 
-Placeholder — content will be added in subsequent tasks.
+NightUI is a RED4ext C++ plugin that gives Cyberpunk 2077 mod authors a declarative UI layer. Instead of constructing `inkWidget` trees by hand in redscript — allocating widgets, setting properties, wiring controllers — you describe your UI in `.inkx` files using a JSX-like component syntax, and NightUI builds, renders, and manages the widget tree at runtime.
+
+Everything renders to real Ink widgets that inherit the game's active theme automatically. If the player switches to Johnny Silverhand's palette mid-mission, your UI recolors with it. If they run a HUD color mod, your widgets follow. No extra work on your end.
+
+## What it does
+
+**Declarative layout.** Pages are component trees — `VStack`, `HStack`, `Text`, `Button`, `ScrollArea`, and more — described in `.inkx` files. You describe the structure; NightUI builds the `inkCompoundWidget` hierarchy.
+
+**Hub tab injection.** Declare `inject: type: hub-tab` in your `nightui.yml` and NightUI injects a tab into the in-game hub menu automatically. Multiple mods can each inject their own tab and coexist without conflicts.
+
+**Multi-mod support.** NightUI scans `r6/nightui/*/nightui.yml` at startup. Every registered mod gets its own tab, its own widget tree, and its own isolated state store. Mods do not interfere with each other.
+
+**Reactive data binding.** Widget content is driven by named observables. Call `NightUISetString` or `NightUISetInt` from redscript to update a value — bound `<Text>` nodes and other widgets update instantly without re-rendering the page.
+
+**Button interactivity.** Buttons rendered from `<Button id="my-btn">` are wired with `inkButtonController` at render time. Use `NightUIOn` to register redscript callbacks for `OnClick`, `OnPress`, `OnHoverOver`, and other pointer events. Trailing-wildcard matching (`"edit-*"`) lets a single handler cover all dynamically-named buttons.
+
+## Who it's for
+
+NightUI targets CP2077 mod authors who need more than a flat list of toggles:
+
+- **Config screens** — settings panels with grouped controls, live previews, and reactive feedback
+- **Rule editors** — multi-item lists with add/edit/delete actions (like the Adaptive Outfits outfit-rules UI)
+- **Dashboards** — read-only stat displays that update as game state changes
+- **Custom menus** — full replacement menus that match the game's visual style without manual widget construction
+
+If you're building a simple two-field settings page, Native Settings UI may be enough. If you need a structured multi-widget layout that reacts to data, NightUI is the right tool.
+
+## How it works
+
+NightUI processes `.inkx` files through a pipeline that ends in native Ink widgets:
+
+```
+.inkx files
+    │
+    ▼
+Lexer (tokenizes source into tokens)
+    │
+    ▼
+Parser (builds AST — pages, elements, attributes, expressions)
+    │
+    ▼
+Renderer (walks AST, calls inkCompoundWidget.AddChild per element,
+          sets properties, attaches controllers, builds idMap)
+    │
+    ▼
+Binder (connects NightUISetString/SetInt calls to widget updates)
+    │
+    ▼
+Native Ink widgets in the game's UI layer
+```
+
+The C++ plugin handles parsing and rendering. Redscript handles data binding, event callbacks, and navigation. The two layers communicate through a set of native functions exposed by the plugin.
+
+**At mod load time**, NightUI reads every `r6/nightui/*/nightui.yml` and registers the mod's metadata (name, entry page, inject config).
+
+**At tab selection time**, NightUI parses the requested `.inkx` page, renders it into a canvas widget injected into the hub screen, and returns a populated `idMap` so redscript can wire up event handlers.
+
+**At runtime**, observable updates propagate through the Binder: `NightUISetString("MyMod", "status", "Online")` finds every widget bound to `{status}` in MyMod's rendered page and calls `SetText` on it directly.
+
+## Prerequisites
+
+You need three mods installed before NightUI will work:
+
+| Dependency | What it provides | Where to get it |
+|---|---|---|
+| **RED4ext** | Native plugin loader — loads `NightUI.dll` | [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/2380) |
+| **redscript** | Redscript compiler — compiles `NightUI.reds` | [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/1511) |
+| **Codeware** | Ink widget utilities used by the NightUI redscript layer | [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/7508) |
+
+All three are widely-used framework mods. If you're already building CP2077 mods, you likely have them installed.

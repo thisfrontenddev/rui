@@ -1,0 +1,120 @@
+---
+title: Building from Source
+description: How to clone, configure, and build NightUI from source using CMake and Visual Studio 2022.
+---
+
+# Building from Source
+
+## Prerequisites
+
+| Tool | Required version | Notes |
+|------|-----------------|-------|
+| [CMake](https://cmake.org/download/) | 3.20 or later | Must be on `PATH` |
+| Visual Studio 2022 | MSVC toolset v143 | Install the **Desktop development with C++** workload |
+| Git | Any recent version | Must be on `PATH` (CMake uses it for `FetchContent`) |
+
+CMake's `FetchContent` module automatically downloads two additional dependencies at configure time — no manual setup required:
+
+- **RED4ext.SDK** — pulled from `https://github.com/WopsS/RED4ext.SDK` (branch `master`)
+- **Catch2 v3.5.2** — pulled from `https://github.com/catchorg/Catch2` (tag `v3.5.2`)
+
+Both are fetched into CMake's build cache and do not appear in the source tree.
+
+---
+
+## Clone
+
+```bash
+git clone https://github.com/your-org/nightui.git
+cd nightui
+```
+
+---
+
+## Configure and Build
+
+```bash
+# Configure — generates a Visual Studio 2022 solution targeting x64
+cmake -B build -G "Visual Studio 17 2022" -A x64
+
+# Build the Release configuration
+cmake --build build --config Release
+```
+
+The first configure step will fetch RED4ext.SDK and Catch2 over the network. Subsequent
+configures use the cached downloads.
+
+---
+
+## Build Outputs
+
+After a successful `Release` build, two artifacts are produced:
+
+| Path | Description |
+|------|-------------|
+| `build/plugin/Release/NightUI.dll` | The RED4ext plugin that loads into the game |
+| `build/tests/Release/NightUITests.exe` | The Catch2 unit test runner |
+
+---
+
+## Deploying to the Game
+
+Copy the two outputs to your Cyberpunk 2077 install. The default GOG path is
+`C:\Program Files (x86)\GOG Galaxy\Games\Cyberpunk 2077`.
+
+```
+# Plugin DLL
+<game root>\red4ext\plugins\NightUI\NightUI.dll
+
+# Redscript bindings
+<game root>\r6\scripts\NightUI\NightUI.reds
+```
+
+The `.reds` file lives at `redscript/NightUI.reds` in the repository and does not need to be
+built — copy it directly.
+
+---
+
+## Project Layout
+
+```
+nightui/
+├── CMakeLists.txt              — Root build definition; declares FetchContent deps
+├── plugin/
+│   ├── CMakeLists.txt
+│   └── src/
+│       ├── Main.cpp            — RED4ext plugin entry point (OnLoad / OnUnload)
+│       ├── NightUI.hpp         — Public plugin API and NightUISystem singleton
+│       ├── NightUI.cpp
+│       ├── config/
+│       │   ├── ModConfig.hpp   — Per-mod config file loader (JSON)
+│       │   └── ModConfig.cpp
+│       ├── parser/
+│       │   ├── Token.hpp       — Token types and Token struct
+│       │   ├── ASTNode.hpp     — AST node hierarchy (PageNode, ElementNode, …)
+│       │   ├── Lexer.hpp / Lexer.cpp
+│       │   └── Parser.hpp / Parser.cpp
+│       ├── renderer/
+│       │   ├── Renderer.hpp / Renderer.cpp   — Walks AST, calls RTTI to build ink widgets
+│       │   └── ThemeManager.hpp / ThemeManager.cpp
+│       └── runtime/
+│           ├── Observable.hpp              — Header-only Observable<T>
+│           ├── Binder.hpp / Binder.cpp     — Redscript ↔ C++ property binding
+│           └── InputManager.hpp / InputManager.cpp
+├── redscript/
+│   └── NightUI.reds            — Redscript API exposed to mod authors
+├── tests/
+│   ├── CMakeLists.txt
+│   ├── test_main.cpp           — Catch2 session entry point
+│   ├── test_lexer.cpp
+│   ├── test_parser.cpp
+│   ├── test_observable.cpp
+│   └── test_config.cpp
+├── test-mod/                   — Minimal real mod used for in-game smoke tests
+│   ├── nightui.yml
+│   └── ui/pages/main.inkx
+├── test-mod-2/                 — Second test mod exercising multi-mod isolation
+│   ├── nightui.yml
+│   └── ui/pages/main.inkx
+└── docs-site/                  — This documentation site
+```

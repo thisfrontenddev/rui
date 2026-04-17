@@ -1,0 +1,243 @@
+---
+title: Redscript Bridge
+description: How NightUI.reds hooks into the game's UI controllers to inject tabs, create the content panel, and wire callbacks from rendered widgets.
+---
+
+# Redscript Bridge
+
+All game-side integration lives in a single file: `redscript/NightUI.reds`. It uses
+Codeware's `@wrapMethod` and `@addField`/`@addMethod` decorators to extend existing
+game controllers without modifying their compiled scripts.
+
+---
+
+## Tab Injection
+
+```swift
+@wrapMethod(SubMenuPanelLogicController)
+public func AddMenus(
+    selectedMenu: script_ref<MenuData>,
+    menuDataArray: script_ref<array<MenuData>>,
+    subMenuData: MenuData,
+    forceRefreshLines: Bool
+) -> Void {
+    let modCount = NightUIGetModCount();
+    let i = 0;
+    while i < modCount {
+        let modName  = NightUIGetModNameByIndex(i);
+        let label    = NightUIGetModLabel(modName);
+
+        let menu: MenuData;
+        menu.identifier      = 200 + i;
+        menu.label           = label;
+        menu.icon            = n"ico_inteli";
+        menu.fullscreenName  = n"nightui_screen";
+        menu.disabled        = false;
+        menu.parentIdentifier = -1;
+
+        ArrayPush(Deref(menuDataArray), menu);
+        i += 1;
+    }
+
+    wrappedMethod(selectedMenu, menuDataArray, subMenuData, forceRefreshLines);
+}
+```
+
+`NightUIGetModCount` and `NightUIGetModNameByIndex` are native functions backed by
+`NightUISystem::GetModNames()`. One `MenuData` entry is appended per registered mod
+before the original `AddMenus` runs. Identifiers start at 200 to avoid collision with
+the game's own menu IDs.
+
+---
+
+## Content Panel
+
+A single shared `inkCanvas` named `nightui_panel` is created once in
+`MenuHubGameController.OnInitialize`:
+
+```swift
+@addField(MenuHubGameController)
+private let m_nightuiPanel: wref<inkWidget>;
+
+@wrapMethod(MenuHubGameController)
+protected cb func OnInitialize() -> Bool {
+    wrappedMethod();
+
+    let root  = this.GetRootCompoundWidget();
+    let panel = new inkCanvas();
+    panel.SetName(n"nightui_panel");
+    panel.SetAnchor(inkEAnchor.Fill);
+    panel.SetMargin(new inkMargin(0.0, 154.0, 0.0, 0.0));
+    panel.SetVisible(false);
+    panel.Reparent(root);
+
+    this.m_nightuiPanel = panel;
+}
+```
+
+The 154-pixel top margin clears the game's existing tab bar. The panel starts hidden;
+visibility is toggled by the tab-switching handler described below.
+
+---
+
+## Tab Switching
+
+`OnMenuChanged` fires whenever the user selects a hub tab. The wrapper scans registered
+mods to find which one matches the selected tab label, then shows or hides
+`nightui_panel` accordingly:
+
+```swift
+@wrapMethod(SubMenuPanelLogicController)
+protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
+    let result = wrappedMethod(index, value);
+
+    // Find which mod owns this tab label
+    let selectedMod = "";
+    let modCount    = NightUIGetModCount();
+    let i = 0;
+    while i < modCount {
+        let modName = NightUIGetModNameByIndex(i);
+        let label   = NightUIGetModLabel(modName);
+        if Equals(value, label) {
+            selectedMod = modName;
+            break;
+        }
+        i += 1;
+    }
+
+    // Walk up to locate nightui_panel in the widget tree
+    let nightuiPanel: wref<inkWidget>;
+    // ... (tree walk omitted for brevity) ...
+
+    if StrLen(selectedMod) > 0 {
+        nightuiPanel.SetVisible(true);
+        if !Equals(selectedMod, this.m_nightuiCurrentMod) {
+            let parentCompound = nightuiPanel as inkCompoundWidget;
+            parentCompound.RemoveAllChildren();
+            this.RenderNightUIMod(parentCompound, selectedMod);
+            this.m_nightuiCurrentMod = selectedMod;
+        }
+    } else {
+        nightuiPanel.SetVisible(false);
+    }
+
+    return result;
+}
+```
+
+When the user switches to a different NightUI mod tab, `RemoveAllChildren` clears the
+previous mod's widget tree before `RenderNightUIMod` creates the new one. The panel is
+kept visible on repeated selections of the same tab without re-rendering.
+
+---
+
+## Render Flow: `RenderNightUIMod`
+
+```swift
+@addMethod(SubMenuPanelLogicController)
+private func RenderNightUIMod(parent: ref<inkCompoundWidget>, modName: String) {
+    let entryPage = NightUIGetModEntryPage(modName);
+    if StrLen(entryPage) == 0 {
+        entryPage = "main";
+    }
+
+    // Initialise observables on first render (empty string means never set)
+    if Equals(modName, "NightUITest") {
+        if StrLen(NightUIGetString(modName, "status")) == 0 {
+            NightUISetString(modName, "status", "Online");
+            NightUISetInt(modName, "counter", 0);
+        }
+    }
+
+    let success = NightUIRenderPage(parent, modName, entryPage);
+    if success {
+        // Wire callbacks after render, once widget IDs are available
+        NightUIOn(modName, "test-btn",  n"OnClick", this, n"OnTestButtonClick");
+    }
+}
+```
+
+Steps in order:
+
+1. **Get entry page** — `NightUIGetModEntryPage` returns `config.entryPage` from the
+   mod's `nightui.yml`; falls back to `"main"` if empty.
+2. **Initialise observables** — On first render, observable values are empty strings.
+   The check `StrLen(NightUIGetString(...)) == 0` is the guard for "never set".
+   `NightUISetString` / `NightUISetInt` create the observable and store its initial
+   value.
+3. **Render** — `NightUIRenderPage` calls into C++ to lex, parse, render, and store
+   the widget ID map. Returns `true` on success.
+4. **Wire callbacks** — `NightUIOn` is called after a successful render so that widget
+   IDs are already present in `widgetIdMap`.
+
+If rendering fails an inline `inkText` error widget is added to the parent panel
+showing the failing mod and page name.
+
+---
+
+## `NightUIOn` Helper
+
+`NightUIOn` resolves widget IDs and registers a callback on each matching widget.
+It supports a trailing `*` wildcard to match all IDs with a given prefix:
+
+```swift
+public static func NightUIOn(
+    modName: String,
+    widgetId: String,
+    event: CName,
+    target: ref<IScriptable>,
+    callback: CName
+) -> Void {
+    if StrContains(widgetId, "*") {
+        let prefix = StrBeforeFirst(widgetId, "*");
+        let count  = NightUIGetWidgetIDCount(modName);
+        let i = 0;
+        while i < count {
+            let id = NightUIGetWidgetIDByIndex(modName, i);
+            if StrBeginsWith(id, prefix) {
+                let w = NightUIGetWidgetByID(modName, id);
+                if IsDefined(w) {
+                    w.RegisterToCallback(event, target, callback);
+                }
+            }
+            i += 1;
+        }
+    } else {
+        let w = NightUIGetWidgetByID(modName, widgetId);
+        if IsDefined(w) {
+            w.RegisterToCallback(event, target, callback);
+        }
+    }
+}
+```
+
+The wildcard form is used for table rows or repeated widgets that share a prefix,
+for example `"edit-*"` to match `edit-0`, `edit-1`, `edit-2`, and so on.
+`NightUIGetWidgetIDCount` and `NightUIGetWidgetIDByIndex` return the contents of
+`RegisteredMod::widgetIdMap` in sorted alphabetical order, which makes the index
+stable across identical renders.
+
+---
+
+## `NightUIPage` Abstract Class
+
+`NightUI.reds` declares an abstract base class intended for future per-page controllers:
+
+```swift
+public abstract class NightUIPage extends IScriptable {
+    protected func OnPageLoad(params: array<Variant>) -> Void {}
+    protected func OnPageResume()  -> Void {}
+    protected func OnPagePause()   -> Void {}
+    protected func OnPageUnload()  -> Void {}
+    protected func Bind(name: String, value: Variant)  -> Void {}
+    protected func On(widgetId: String, event: String,
+                      target: ref<IScriptable>, callback: CName) -> Void {}
+    protected func Navigate(pageName: String) -> Void {}
+    protected func Back() -> Void {}
+}
+```
+
+All methods are currently empty stubs. The class exists to define the interface that
+per-page controllers will eventually implement, allowing mods to own their lifecycle
+and navigation rather than wiring everything inside `SubMenuPanelLogicController`.
+It is not instantiated or called anywhere in the current implementation.
