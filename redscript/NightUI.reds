@@ -12,6 +12,36 @@ native func NightUIGetModLabel(modName: String) -> String;
 native func NightUIGetModIcon(modName: String) -> String;
 native func NightUISetString(modName: String, name: String, value: String) -> Void;
 native func NightUISetInt(modName: String, name: String, value: Int32) -> Void;
+native func NightUIGetWidgetByID(modName: String, widgetId: String) -> wref<inkWidget>;
+native func NightUIGetWidgetIDCount(modName: String) -> Int32;
+native func NightUIGetWidgetIDByIndex(modName: String, index: Int32) -> String;
+
+// =============================================================================
+// Event registration helper — supports trailing wildcard (e.g. "edit-*")
+// =============================================================================
+
+public static func NightUIOn(modName: String, widgetId: String, event: CName, target: ref<IScriptable>, callback: CName) -> Void {
+    if StrContains(widgetId, "*") {
+        let prefix = StrBeforeFirst(widgetId, "*");
+        let count = NightUIGetWidgetIDCount(modName);
+        let i = 0;
+        while i < count {
+            let id = NightUIGetWidgetIDByIndex(modName, i);
+            if StrBeginsWith(id, prefix) {
+                let w = NightUIGetWidgetByID(modName, id);
+                if IsDefined(w) {
+                    w.RegisterToCallback(event, target, callback);
+                }
+            }
+            i += 1;
+        }
+    } else {
+        let w = NightUIGetWidgetByID(modName, widgetId);
+        if IsDefined(w) {
+            w.RegisterToCallback(event, target, callback);
+        }
+    }
+}
 
 // =============================================================================
 // NightUI Framework — Dynamic multi-mod tab injection
@@ -67,6 +97,9 @@ protected cb func OnInitialize() -> Bool {
 
 @addField(SubMenuPanelLogicController)
 private let m_nightuiCurrentMod: String;
+
+@addField(SubMenuPanelLogicController)
+private let m_nightuiClickCount: Int32;
 
 @wrapMethod(SubMenuPanelLogicController)
 protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
@@ -126,6 +159,30 @@ protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
     return result;
 }
 
+// --- Button click handlers ---
+
+@addMethod(SubMenuPanelLogicController)
+protected cb func OnTestButtonClick(evt: ref<inkPointerEvent>) -> Bool {
+    if evt.IsAction(n"click") {
+        this.m_nightuiClickCount += 1;
+        NightUISetInt("NightUITest", "counter", this.m_nightuiClickCount);
+
+        if this.m_nightuiClickCount % 2 == 0 {
+            NightUISetString("NightUITest", "status", "Online");
+        } else {
+            NightUISetString("NightUITest", "status", "Offline");
+        }
+    }
+}
+
+@addMethod(SubMenuPanelLogicController)
+protected cb func OnAddRuleClick(evt: ref<inkPointerEvent>) -> Bool {
+    if evt.IsAction(n"click") {
+        this.m_nightuiClickCount += 1;
+        NightUISetInt("OutfitRules", "ruleCount", this.m_nightuiClickCount);
+    }
+}
+
 // --- Render a mod's entry page via C++ .inkx renderer ---
 
 @addMethod(SubMenuPanelLogicController)
@@ -138,10 +195,23 @@ private func RenderNightUIMod(parent: ref<inkCompoundWidget>, modName: String) {
     // Pre-set observable values before render so widgets show initial state
     if Equals(modName, "NightUITest") {
         NightUISetString(modName, "status", "Online");
-        NightUISetInt(modName, "counter", 42);
+        NightUISetInt(modName, "counter", 0);
+    }
+    if Equals(modName, "OutfitRules") {
+        NightUISetInt(modName, "ruleCount", 0);
     }
 
     let success = NightUIRenderPage(parent, modName, entryPage);
+    if success {
+        // Wire button click handlers after render
+        if Equals(modName, "NightUITest") {
+            NightUIOn(modName, "test-btn", n"OnClick", this, n"OnTestButtonClick");
+        }
+        if Equals(modName, "OutfitRules") {
+            NightUIOn(modName, "add-rule", n"OnClick", this, n"OnAddRuleClick");
+            NightUIOn(modName, "edit-rule", n"OnClick", this, n"OnAddRuleClick");
+        }
+    }
     if !success {
         let errorText = new inkText();
         errorText.SetText("NightUI: failed to render " + modName + "/" + entryPage + ".inkx");

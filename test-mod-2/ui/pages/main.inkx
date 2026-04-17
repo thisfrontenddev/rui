@@ -9,6 +9,10 @@ page OutfitMain("Outfit Rules") {
     <VStack gap={8}>
       <Text style="subheading">Active Rules</Text>
       <HStack gap={8}>
+        <Text>Total rules:</Text>
+        <Text>{ruleCount}</Text>
+      </HStack>
+      <HStack gap={8}>
         <Text>Combat:</Text>
         <Text>MaxTac Armor</Text>
       </HStack>
