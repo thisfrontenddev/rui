@@ -12,6 +12,8 @@ native func NightUIGetModLabel(modName: String) -> String;
 native func NightUIGetModIcon(modName: String) -> String;
 native func NightUISetString(modName: String, name: String, value: String) -> Void;
 native func NightUISetInt(modName: String, name: String, value: Int32) -> Void;
+native func NightUIGetString(modName: String, name: String) -> String;
+native func NightUIGetInt(modName: String, name: String) -> Int32;
 native func NightUIGetWidgetByID(modName: String, widgetId: String) -> wref<inkWidget>;
 native func NightUIGetWidgetIDCount(modName: String) -> Int32;
 native func NightUIGetWidgetIDByIndex(modName: String, index: Int32) -> String;
@@ -98,9 +100,6 @@ protected cb func OnInitialize() -> Bool {
 @addField(SubMenuPanelLogicController)
 private let m_nightuiCurrentMod: String;
 
-@addField(SubMenuPanelLogicController)
-private let m_nightuiClickCount: Int32;
-
 @wrapMethod(SubMenuPanelLogicController)
 protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
     let result = wrappedMethod(index, value);
@@ -164,10 +163,10 @@ protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
 @addMethod(SubMenuPanelLogicController)
 protected cb func OnTestButtonClick(evt: ref<inkPointerEvent>) -> Bool {
     if evt.IsAction(n"click") {
-        this.m_nightuiClickCount += 1;
-        NightUISetInt("NightUITest", "counter", this.m_nightuiClickCount);
+        let count = NightUIGetInt("NightUITest", "counter") + 1;
+        NightUISetInt("NightUITest", "counter", count);
 
-        if this.m_nightuiClickCount % 2 == 0 {
+        if count % 2 == 0 {
             NightUISetString("NightUITest", "status", "Online");
         } else {
             NightUISetString("NightUITest", "status", "Offline");
@@ -178,8 +177,8 @@ protected cb func OnTestButtonClick(evt: ref<inkPointerEvent>) -> Bool {
 @addMethod(SubMenuPanelLogicController)
 protected cb func OnAddRuleClick(evt: ref<inkPointerEvent>) -> Bool {
     if evt.IsAction(n"click") {
-        this.m_nightuiClickCount += 1;
-        NightUISetInt("OutfitRules", "ruleCount", this.m_nightuiClickCount);
+        let count = NightUIGetInt("OutfitRules", "ruleCount") + 1;
+        NightUISetInt("OutfitRules", "ruleCount", count);
     }
 }
 
@@ -192,13 +191,17 @@ private func RenderNightUIMod(parent: ref<inkCompoundWidget>, modName: String) {
         entryPage = "main";
     }
 
-    // Pre-set observable values before render so widgets show initial state
+    // Initialize observables on first render only (empty = never set)
     if Equals(modName, "NightUITest") {
-        NightUISetString(modName, "status", "Online");
-        NightUISetInt(modName, "counter", 0);
+        if StrLen(NightUIGetString(modName, "status")) == 0 {
+            NightUISetString(modName, "status", "Online");
+            NightUISetInt(modName, "counter", 0);
+        }
     }
     if Equals(modName, "OutfitRules") {
-        NightUISetInt(modName, "ruleCount", 0);
+        if StrLen(NightUIGetString(modName, "ruleCount")) == 0 {
+            NightUISetInt(modName, "ruleCount", 0);
+        }
     }
 
     let success = NightUIRenderPage(parent, modName, entryPage);

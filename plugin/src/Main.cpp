@@ -213,6 +213,49 @@ static void NativeGetWidgetIDByIndex(RED4ext::IScriptable* aContext,
     }
 }
 
+static void NativeGetString(RED4ext::IScriptable* aContext,
+                             RED4ext::CStackFrame* aFrame,
+                             RED4ext::CString* aOut,
+                             int64_t a4)
+{
+    RED4ext::CString modName;
+    RED4ext::CString name;
+    RED4ext::GetParameter(aFrame, &modName);
+    RED4ext::GetParameter(aFrame, &name);
+    aFrame->code++;
+
+    if (aOut) {
+        auto* obs = NightUI::NightUISystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
+        if (obs) {
+            *aOut = RED4ext::CString(obs->Get().c_str());
+        } else {
+            *aOut = RED4ext::CString("");
+        }
+    }
+}
+
+static void NativeGetInt(RED4ext::IScriptable* aContext,
+                          RED4ext::CStackFrame* aFrame,
+                          int32_t* aOut,
+                          int64_t a4)
+{
+    RED4ext::CString modName;
+    RED4ext::CString name;
+    RED4ext::GetParameter(aFrame, &modName);
+    RED4ext::GetParameter(aFrame, &name);
+    aFrame->code++;
+
+    if (aOut) {
+        auto* obs = NightUI::NightUISystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
+        if (obs && !obs->Get().empty()) {
+            try { *aOut = std::stoi(obs->Get()); }
+            catch (...) { *aOut = 0; }
+        } else {
+            *aOut = 0;
+        }
+    }
+}
+
 // Called by RED4ext after all RTTI types are registered — safe to create functions here
 static void PostRegisterTypes()
 {
@@ -283,6 +326,24 @@ static void PostRegisterTypes()
         func->AddParam("String", "modName");
         func->AddParam("String", "name");
         func->AddParam("Int32", "value");
+        rtti->RegisterFunction(func);
+    }
+
+    {
+        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetString", "NightUIGetString", &NativeGetString);
+        func->flags = flags;
+        func->AddParam("String", "modName");
+        func->AddParam("String", "name");
+        func->SetReturnType("String");
+        rtti->RegisterFunction(func);
+    }
+
+    {
+        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetInt", "NightUIGetInt", &NativeGetInt);
+        func->flags = flags;
+        func->AddParam("String", "modName");
+        func->AddParam("String", "name");
+        func->SetReturnType("Int32");
         rtti->RegisterFunction(func);
     }
 
