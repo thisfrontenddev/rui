@@ -29,6 +29,8 @@ struct RegisteredMod {
     std::unordered_map<std::string, std::unique_ptr<PageNode>> pageCache; // parsed ASTs
     std::unordered_map<std::string, std::unique_ptr<Observable<std::string>>> observables;
     Binder binder;
+    // Widget ID map from the most recent render — used by GetWidgetByID
+    std::unordered_map<std::string, RED4ext::WeakHandle<RED4ext::IScriptable>> widgetIdMap;
 };
 
 class NightUISystem {
@@ -62,6 +64,19 @@ public:
 
     // Clear all observable subscriptions for a mod (call before re-rendering)
     void ClearBindings(const std::string& modName);
+
+    // Store widget ID map after render (called by RenderPageIntoWidget)
+    void StoreWidgetIdMap(const std::string& modName,
+                          std::unordered_map<std::string, RED4ext::WeakHandle<RED4ext::IScriptable>>&& idMap);
+
+    // Look up a widget by ID from the most recent render
+    RED4ext::WeakHandle<RED4ext::IScriptable> GetWidgetByID(const std::string& modName, const std::string& widgetId);
+
+    // Get count of widget IDs (for index-based iteration from redscript)
+    int32_t GetWidgetIDCount(const std::string& modName);
+
+    // Get widget ID by index (sorted alphabetically)
+    std::string GetWidgetIDByIndex(const std::string& modName, int32_t index);
 
 private:
     NightUISystem() = default;

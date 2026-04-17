@@ -46,6 +46,10 @@ bool RenderPageIntoWidget(RED4ext::IScriptable* parentWidget,
 
     RenderContext ctx{s_pluginHandle, s_sdk, modName};
     auto result = RenderPage(*page, parentWidget, ctx);
+
+    // Persist widget ID map for GetWidgetByID lookups
+    NightUISystem::Get().StoreWidgetIdMap(modName, std::move(result.idMap));
+
     return !result.rootWidget.Expired();
 }
 
@@ -186,6 +190,51 @@ void NightUISystem::ClearBindings(const std::string& modName) {
     for (auto& [name, obs] : it->second.observables) {
         obs->ClearSubscribers();
     }
+}
+
+void NightUISystem::StoreWidgetIdMap(
+    const std::string& modName,
+    std::unordered_map<std::string, RED4ext::WeakHandle<RED4ext::IScriptable>>&& idMap)
+{
+    auto it = mods_.find(modName);
+    if (it != mods_.end()) {
+        it->second.widgetIdMap = std::move(idMap);
+    }
+}
+
+RED4ext::WeakHandle<RED4ext::IScriptable> NightUISystem::GetWidgetByID(
+    const std::string& modName, const std::string& widgetId)
+{
+    auto modIt = mods_.find(modName);
+    if (modIt == mods_.end()) return {};
+
+    auto& idMap = modIt->second.widgetIdMap;
+    auto it = idMap.find(widgetId);
+    if (it == idMap.end()) return {};
+
+    return it->second;
+}
+
+int32_t NightUISystem::GetWidgetIDCount(const std::string& modName) {
+    auto modIt = mods_.find(modName);
+    if (modIt == mods_.end()) return 0;
+    return static_cast<int32_t>(modIt->second.widgetIdMap.size());
+}
+
+std::string NightUISystem::GetWidgetIDByIndex(const std::string& modName, int32_t index) {
+    auto modIt = mods_.find(modName);
+    if (modIt == mods_.end()) return "";
+
+    // Collect and sort keys for stable ordering
+    std::vector<std::string> keys;
+    keys.reserve(modIt->second.widgetIdMap.size());
+    for (const auto& [k, v] : modIt->second.widgetIdMap) {
+        keys.push_back(k);
+    }
+    std::sort(keys.begin(), keys.end());
+
+    if (index < 0 || index >= static_cast<int32_t>(keys.size())) return "";
+    return keys[index];
 }
 
 PageNode* NightUISystem::GetOrParsePage(const std::string& modName, const std::string& pageName) {
