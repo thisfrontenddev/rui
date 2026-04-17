@@ -1,5 +1,6 @@
 #include "Renderer.hpp"
 #include "ThemeManager.hpp"
+#include "NightUI.hpp"
 #include <RED4ext/RTTISystem.hpp>
 #include <RED4ext/Scripting/Stack.hpp>
 #include <RED4ext/Scripting/Utils.hpp>
@@ -476,8 +477,16 @@ RED4ext::WeakHandle<RED4ext::IScriptable> RenderElement(
             if (elem.tag == "Text" || elem.tag == "Button") {
                 CallSetText(widget, (*textNode)->text, ctx);
             }
+        } else if (auto* exprNode = std::get_if<std::unique_ptr<ExpressionNode>>(&child)) {
+            // Bind expression to observable: {varName} in text content
+            if (elem.tag == "Text" && !ctx.modName.empty()) {
+                auto* obs = NightUISystem::Get().GetOrCreateObservable(ctx.modName, (*exprNode)->expression);
+                auto* binder = NightUISystem::Get().GetBinder(ctx.modName);
+                if (obs && binder) {
+                    binder->BindTextToWidget(widgetHandle, *obs);
+                }
+            }
         }
-        // TODO: ExpressionNode handling (binding)
     }
 
     return widgetHandle;

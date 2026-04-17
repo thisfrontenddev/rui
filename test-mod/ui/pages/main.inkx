@@ -5,7 +5,11 @@ page TestMain("NightUI Test") {
     <Button id="test-btn">Click Me</Button>
     <HStack gap={8}>
       <Text>Status:</Text>
-      <Text id="status-text">Ready</Text>
+      <Text id="status-text">{status}</Text>
+    </HStack>
+    <HStack gap={8}>
+      <Text>Counter:</Text>
+      <Text id="counter-text">{counter}</Text>
     </HStack>
   </VStack>
 }

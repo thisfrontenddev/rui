@@ -10,6 +10,8 @@ native func NightUIGetModCount() -> Int32;
 native func NightUIGetModNameByIndex(index: Int32) -> String;
 native func NightUIGetModLabel(modName: String) -> String;
 native func NightUIGetModIcon(modName: String) -> String;
+native func NightUISetString(modName: String, name: String, value: String) -> Void;
+native func NightUISetInt(modName: String, name: String, value: Int32) -> Void;
 
 // =============================================================================
 // NightUI Framework — Dynamic multi-mod tab injection
@@ -131,6 +133,12 @@ private func RenderNightUIMod(parent: ref<inkCompoundWidget>, modName: String) {
     let entryPage = NightUIGetModEntryPage(modName);
     if StrLen(entryPage) == 0 {
         entryPage = "main";
+    }
+
+    // Pre-set observable values before render so widgets show initial state
+    if Equals(modName, "NightUITest") {
+        NightUISetString(modName, "status", "Online");
+        NightUISetInt(modName, "counter", 42);
     }
 
     let success = NightUIRenderPage(parent, modName, entryPage);

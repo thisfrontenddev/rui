@@ -9,6 +9,7 @@ namespace NightUI {
 struct RenderContext {
     RED4ext::v1::PluginHandle pluginHandle;
     const RED4ext::v1::Sdk* sdk;
+    std::string modName; // for observable lookups during render
 };
 
 struct RenderedPage {

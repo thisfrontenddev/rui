@@ -2,11 +2,14 @@
 #include <string>
 #include <vector>
 #include <unordered_map>
+#include <memory>
 #include <filesystem>
 #include <RED4ext/RED4ext.hpp>
 #include <RED4ext/Scripting/IScriptable.hpp>
 #include "config/ModConfig.hpp"
 #include "parser/ASTNode.hpp"
+#include "runtime/Observable.hpp"
+#include "runtime/Binder.hpp"
 
 namespace NightUI {
 
@@ -24,6 +27,8 @@ struct RegisteredMod {
     ModConfig config;
     std::filesystem::path basePath;                          // mod root directory
     std::unordered_map<std::string, std::unique_ptr<PageNode>> pageCache; // parsed ASTs
+    std::unordered_map<std::string, std::unique_ptr<Observable<std::string>>> observables;
+    Binder binder;
 };
 
 class NightUISystem {
@@ -48,6 +53,12 @@ public:
 
     // Parse and cache a page from a mod
     PageNode* GetOrParsePage(const std::string& modName, const std::string& pageName);
+
+    // Get or create a named observable for data binding
+    Observable<std::string>* GetOrCreateObservable(const std::string& modName, const std::string& name);
+
+    // Get binder for a mod (for managing subscriptions during render)
+    Binder* GetBinder(const std::string& modName);
 
 private:
     NightUISystem() = default;

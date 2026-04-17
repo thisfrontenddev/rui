@@ -128,6 +128,44 @@ static void NativeGetModIcon(RED4ext::IScriptable* aContext,
     }
 }
 
+static void NativeSetString(RED4ext::IScriptable* aContext,
+                             RED4ext::CStackFrame* aFrame,
+                             void* aOut,
+                             int64_t a4)
+{
+    RED4ext::CString modName;
+    RED4ext::CString name;
+    RED4ext::CString value;
+    RED4ext::GetParameter(aFrame, &modName);
+    RED4ext::GetParameter(aFrame, &name);
+    RED4ext::GetParameter(aFrame, &value);
+    aFrame->code++;
+
+    auto* obs = NightUI::NightUISystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
+    if (obs) {
+        obs->Set(std::string(value.c_str()));
+    }
+}
+
+static void NativeSetInt(RED4ext::IScriptable* aContext,
+                          RED4ext::CStackFrame* aFrame,
+                          void* aOut,
+                          int64_t a4)
+{
+    RED4ext::CString modName;
+    RED4ext::CString name;
+    int32_t value;
+    RED4ext::GetParameter(aFrame, &modName);
+    RED4ext::GetParameter(aFrame, &name);
+    RED4ext::GetParameter(aFrame, &value);
+    aFrame->code++;
+
+    auto* obs = NightUI::NightUISystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
+    if (obs) {
+        obs->Set(std::to_string(value));
+    }
+}
+
 // Called by RED4ext after all RTTI types are registered — safe to create functions here
 static void PostRegisterTypes()
 {
@@ -180,6 +218,24 @@ static void PostRegisterTypes()
         func->flags = flags;
         func->AddParam("String", "modName");
         func->SetReturnType("String");
+        rtti->RegisterFunction(func);
+    }
+
+    {
+        auto* func = RED4ext::CGlobalFunction::Create("NightUISetString", "NightUISetString", &NativeSetString);
+        func->flags = flags;
+        func->AddParam("String", "modName");
+        func->AddParam("String", "name");
+        func->AddParam("String", "value");
+        rtti->RegisterFunction(func);
+    }
+
+    {
+        auto* func = RED4ext::CGlobalFunction::Create("NightUISetInt", "NightUISetInt", &NativeSetInt);
+        func->flags = flags;
+        func->AddParam("String", "modName");
+        func->AddParam("String", "name");
+        func->AddParam("Int32", "value");
         rtti->RegisterFunction(func);
     }
 }

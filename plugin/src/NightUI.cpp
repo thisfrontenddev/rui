@@ -41,7 +41,11 @@ bool RenderPageIntoWidget(RED4ext::IScriptable* parentWidget,
         return false;
     }
 
-    RenderContext ctx{s_pluginHandle, s_sdk};
+    // Unbind previous subscriptions before re-rendering
+    auto* binder = NightUISystem::Get().GetBinder(modName);
+    if (binder) binder->UnbindAll();
+
+    RenderContext ctx{s_pluginHandle, s_sdk, modName};
     auto result = RenderPage(*page, parentWidget, ctx);
     return !result.rootWidget.Expired();
 }
@@ -156,6 +160,25 @@ std::vector<std::string> NightUISystem::GetModNames() const {
     }
     std::sort(names.begin(), names.end());
     return names;
+}
+
+Observable<std::string>* NightUISystem::GetOrCreateObservable(const std::string& modName, const std::string& name) {
+    auto modIt = mods_.find(modName);
+    if (modIt == mods_.end()) return nullptr;
+
+    auto& obs = modIt->second.observables;
+    auto it = obs.find(name);
+    if (it != obs.end()) return it->second.get();
+
+    auto ptr = std::make_unique<Observable<std::string>>("");
+    auto* raw = ptr.get();
+    obs[name] = std::move(ptr);
+    return raw;
+}
+
+Binder* NightUISystem::GetBinder(const std::string& modName) {
+    auto it = mods_.find(modName);
+    return it != mods_.end() ? &it->second.binder : nullptr;
 }
 
 PageNode* NightUISystem::GetOrParsePage(const std::string& modName, const std::string& pageName) {

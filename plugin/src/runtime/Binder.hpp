@@ -1,6 +1,7 @@
 #pragma once
 #include "Observable.hpp"
-#include "renderer/Renderer.hpp"
+#include <RED4ext/RED4ext.hpp>
+#include <RED4ext/Scripting/IScriptable.hpp>
 #include <string>
 #include <unordered_map>
 #include <functional>
@@ -8,15 +9,23 @@
 
 namespace NightUI {
 
+// Forward declare to avoid circular include
+struct RenderedPage;
+struct RenderContext;
+
 class Binder {
 public:
-    // Bind an observable string to a text widget's SetText
+    // Bind an observable string directly to a widget's SetText (used during render)
+    void BindTextToWidget(RED4ext::WeakHandle<RED4ext::IScriptable> widgetHandle,
+                          Observable<std::string>& observable);
+
+    // Bind an observable string to a text widget's SetText (by widget id)
     void BindText(const std::string& widgetId,
                   Observable<std::string>& observable,
                   const RenderedPage& page,
                   const RenderContext& ctx);
 
-    // Bind an observable bool to a widget's SetVisible
+    // Bind an observable bool to a widget's SetVisible (by widget id)
     void BindVisible(const std::string& widgetId,
                      Observable<bool>& observable,
                      const RenderedPage& page,
