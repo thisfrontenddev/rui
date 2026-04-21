@@ -4,13 +4,13 @@ add_executable(RuiTests
     test_parser.cpp
     test_observable.cpp
     test_config.cpp
-    ../plugin/src/parser/Lexer.cpp
-    ../plugin/src/parser/Parser.cpp
-    ../plugin/src/config/ModConfig.cpp
+    ../src/parser/Lexer.cpp
+    ../src/parser/Parser.cpp
+    ../src/config/ModConfig.cpp
 )
 
 target_include_directories(RuiTests PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/../plugin/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src
 )
 
 target_link_libraries(RuiTests PRIVATE

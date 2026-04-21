@@ -82,34 +82,34 @@ rui/
 ├── CMakeLists.txt              — Root build definition; declares FetchContent deps
 ├── plugin/
 │   ├── CMakeLists.txt
-│   └── src/
-│       ├── Main.cpp            — RED4ext plugin entry point (OnLoad / OnUnload)
-│       ├── Rui.hpp         — Public plugin API and RuiSystem singleton
-│       ├── Rui.cpp
-│       ├── config/
-│       │   ├── ModConfig.hpp   — Per-mod config file loader (JSON)
-│       │   └── ModConfig.cpp
-│       ├── parser/
-│       │   ├── Token.hpp       — Token types and Token struct
-│       │   ├── ASTNode.hpp     — AST node hierarchy (PageNode, ElementNode, …)
-│       │   ├── Lexer.hpp / Lexer.cpp
-│       │   └── Parser.hpp / Parser.cpp
-│       ├── renderer/
-│       │   ├── Renderer.hpp / Renderer.cpp   — Walks AST, calls RTTI to build ink widgets
-│       │   └── ThemeManager.hpp / ThemeManager.cpp
-│       └── runtime/
-│           ├── Observable.hpp              — Header-only Observable<T>
-│           ├── Binder.hpp / Binder.cpp     — Redscript ↔ C++ property binding
-│           └── InputManager.hpp / InputManager.cpp
+│   ├── src/
+│   │   ├── Main.cpp            — RED4ext plugin entry point (OnLoad / OnUnload)
+│   │   ├── Rui.hpp             — Public plugin API and RuiSystem singleton
+│   │   ├── Rui.cpp
+│   │   ├── config/
+│   │   │   ├── ModConfig.hpp   — Per-mod config file loader (JSON)
+│   │   │   └── ModConfig.cpp
+│   │   ├── parser/
+│   │   │   ├── Token.hpp       — Token types and Token struct
+│   │   │   ├── ASTNode.hpp     — AST node hierarchy (PageNode, ElementNode, …)
+│   │   │   ├── Lexer.hpp / Lexer.cpp
+│   │   │   └── Parser.hpp / Parser.cpp
+│   │   ├── renderer/
+│   │   │   ├── Renderer.hpp / Renderer.cpp   — Walks AST, calls RTTI to build ink widgets
+│   │   │   └── ThemeManager.hpp / ThemeManager.cpp
+│   │   └── runtime/
+│   │       ├── Observable.hpp              — Header-only Observable<T>
+│   │       ├── Binder.hpp / Binder.cpp     — Redscript ↔ C++ property binding
+│   │       └── InputManager.hpp / InputManager.cpp
+│   └── tests/
+│       ├── CMakeLists.txt
+│       ├── test_main.cpp       — Catch2 session entry point
+│       ├── test_lexer.cpp
+│       ├── test_parser.cpp
+│       ├── test_observable.cpp
+│       └── test_config.cpp
 ├── redscript/
-│   └── Rui.reds            — Redscript API exposed to mod authors
-├── tests/
-│   ├── CMakeLists.txt
-│   ├── test_main.cpp           — Catch2 session entry point
-│   ├── test_lexer.cpp
-│   ├── test_parser.cpp
-│   ├── test_observable.cpp
-│   └── test_config.cpp
+│   └── Rui.reds                — Redscript API exposed to mod authors
 ├── ROADMAP.md                  — Completed milestones and next features
 └── web/                        — Fumadocs-powered site (landing + these docs)
 ```

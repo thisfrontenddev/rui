@@ -22,8 +22,8 @@ State is exposed from redscript as observables; the renderer re-renders bound te
 ```
 .
 ├── plugin/         RED4ext C++ plugin — parser, renderer, RTTI bridge
+│   └── tests/      Catch2 unit tests (lexer, parser, config, observable)
 ├── redscript/      Rui.reds — redscript-side API and mod registration helpers
-├── tests/          Catch2 unit tests (lexer, parser, config, observable)
 ├── web/            Fumadocs-powered site (docs + landing, pnpm workspace)
 ├── ROADMAP.md      Completed milestones and next features
 ├── CMakeLists.txt  Plugin build entry point

@@ -22,3 +22,5 @@ set_target_properties(Rui PROPERTIES
     OUTPUT_NAME "Rui"
     SUFFIX ".dll"
 )
+
+add_subdirectory(tests)

@@ -10,13 +10,13 @@ description: How to build and run Rui's Catch2 unit test suite, filter tests, an
 Build and run in one step:
 
 ```bash
-cmake --build build --config Release && build/tests/Release/RuiTests.exe
+cmake --build build --config Release && build/plugin/tests/Release/RuiTests.exe
 ```
 
 Or, if you have already built, run the executable directly:
 
 ```bash
-build/tests/Release/RuiTests.exe
+build/plugin/tests/Release/RuiTests.exe
 ```
 
 ### Expected Output
@@ -34,10 +34,10 @@ All tests passed (136 assertions in 29 test cases)
 
 | File | Module tested |
 |------|--------------|
-| `tests/test_lexer.cpp` | Lexer |
-| `tests/test_parser.cpp` | Parser |
-| `tests/test_observable.cpp` | Observable |
-| `tests/test_config.cpp` | ModConfig |
+| `plugin/tests/test_lexer.cpp` | Lexer |
+| `plugin/tests/test_parser.cpp` | Parser |
+| `plugin/tests/test_observable.cpp` | Observable |
+| `plugin/tests/test_config.cpp` | ModConfig |
 
 The entry point (`test_main.cpp`) is a bare Catch2 session file with no test cases of its own.
 
@@ -49,22 +49,22 @@ Run only tests for a specific module by tag:
 
 ```bash
 # All lexer tests
-build/tests/Release/RuiTests.exe "[lexer]"
+build/plugin/tests/Release/RuiTests.exe "[lexer]"
 
 # All parser tests
-build/tests/Release/RuiTests.exe "[parser]"
+build/plugin/tests/Release/RuiTests.exe "[parser]"
 ```
 
 Run a single test case by name:
 
 ```bash
-build/tests/Release/RuiTests.exe "Lexer tokenises a bare text node"
+build/plugin/tests/Release/RuiTests.exe "Lexer tokenises a bare text node"
 ```
 
 List all test names without running them:
 
 ```bash
-build/tests/Release/RuiTests.exe --list-tests
+build/plugin/tests/Release/RuiTests.exe --list-tests
 ```
 
 ---
@@ -89,16 +89,15 @@ ink widget system:
 - **Native Redscript functions** — require the game's Redscript VM
 - **Redscript bindings** (`Rui.reds`) — require the full plugin and game runtime
 
-For renderer and binding changes, use the `test-mod` and `test-mod-2` mods in the repository
-root as smoke-test fixtures. Deploy them alongside the plugin and verify the expected widgets
-appear in-game.
+For renderer and binding changes, build a small `.rui` mod of your own, deploy it alongside the
+plugin, and verify the expected widgets appear in-game.
 
 ---
 
 ## Adding New Tests
 
-1. Create a new file named `test_<module>.cpp` inside the `tests/` directory.
-2. Add it to the executable in `tests/CMakeLists.txt`:
+1. Create a new file named `test_<module>.cpp` inside the `plugin/tests/` directory.
+2. Add it to the executable in `plugin/tests/CMakeLists.txt`:
 
 ```cmake
 add_executable(RuiTests
@@ -107,10 +106,10 @@ add_executable(RuiTests
     test_parser.cpp
     test_observable.cpp
     test_config.cpp
-    test_<module>.cpp          # <-- add here
-    ../plugin/src/parser/Lexer.cpp
-    ../plugin/src/parser/Parser.cpp
-    ../plugin/src/config/ModConfig.cpp
+    test_<module>.cpp      # <-- add here
+    ../src/parser/Lexer.cpp
+    ../src/parser/Parser.cpp
+    ../src/config/ModConfig.cpp
 )
 ```
 
