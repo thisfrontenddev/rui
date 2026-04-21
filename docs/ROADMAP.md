@@ -1,4 +1,4 @@
-# NightUI Roadmap
+# Rui Roadmap
 
 ## Completed
 
@@ -8,15 +8,15 @@
 - [x] Hub tab injection (dynamic multi-mod tabs)
 - [x] Multi-mod support (auto-scan, index-based API)
 - [x] Data binding (Observable<T>, reactive text updates)
-- [x] Button interactivity (SetInteractive, click events, NightUIOn helper)
-- [x] State persistence (observable as single source of truth, NightUIGetInt/GetString)
+- [x] Button interactivity (SetInteractive, click events, RuiOn helper)
+- [x] State persistence (observable as single source of truth, RuiGetInt/GetString)
 
 ## Next Steps
 
 These are independent features that build on the current foundation. No priority order implied.
 
 ### Gamepad/Keyboard Navigation
-Wire InputManager so controller users can navigate NightUI pages. Focus management, d-pad traversal between interactive widgets, A/B button mapping.
+Wire InputManager so controller users can navigate Rui pages. Focus management, d-pad traversal between interactive widgets, A/B button mapping.
 
 ### Compound Widgets
 - `<Dropdown>` — selection from a list of options

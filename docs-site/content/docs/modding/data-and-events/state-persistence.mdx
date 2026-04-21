@@ -1,11 +1,11 @@
 ---
 title: State Persistence
-description: Observable lifetime, the correct source of truth for mod state, and the limits of NightUI persistence.
+description: Observable lifetime, the correct source of truth for mod state, and the limits of Rui persistence.
 ---
 
 # State Persistence
 
-NightUI gives you a place to store mod state that outlives the menu — but it does not give you a place to store state that outlives the game session. Understanding the lifetime model helps you avoid the most common class of NightUI bugs: state that resets unexpectedly when the player closes and reopens a menu.
+Rui gives you a place to store mod state that outlives the menu — but it does not give you a place to store state that outlives the game session. Understanding the lifetime model helps you avoid the most common class of Rui bugs: state that resets unexpectedly when the player closes and reopens a menu.
 
 ---
 
@@ -13,7 +13,7 @@ NightUI gives you a place to store mod state that outlives the menu — but it d
 
 Observables live in a C++ singleton that is created when the game process starts and destroyed when it exits. This means:
 
-- **Survives menu close/reopen.** When the player opens your menu, closes it, and opens it again within the same session, all values written with `NightUISetString` / `NightUISetInt` are still present.
+- **Survives menu close/reopen.** When the player opens your menu, closes it, and opens it again within the same session, all values written with `RuiSetString` / `RuiSetInt` are still present.
 - **Survives fast travel, loading screens, and scene transitions.** The singleton is not tied to any in-game object or world state.
 - **Lost on quit.** When the player exits to desktop (or the process otherwise terminates), all observable values are gone. There is no automatic serialization to disk.
 
@@ -21,7 +21,7 @@ Observables live in a C++ singleton that is created when the game process starts
 
 ## Observables as the source of truth
 
-ink controllers in CP2077 are created fresh every time a menu is opened and destroyed when the menu closes. This is a game-engine constraint that NightUI cannot change. It means **you must not rely on controller instance fields to hold state between sessions**.
+ink controllers in CP2077 are created fresh every time a menu is opened and destroyed when the menu closes. This is a game-engine constraint that Rui cannot change. It means **you must not rely on controller instance fields to hold state between sessions**.
 
 ### The problem with controller fields
 
@@ -31,7 +31,7 @@ public class MyController extends inkGameController {
   private let m_selectedRule: Int32;  // gone on menu close
 
   protected cb func OnInitialize() -> Void {
-    NightUIRenderPage("MyMod", "rules-panel");
+    RuiRenderPage("MyMod", "rules-panel");
     // m_selectedRule is always 0 here, even if the player had selected rule 2
   }
 }
@@ -49,13 +49,13 @@ public class MyController extends inkGameController {
 
   protected cb func OnInitialize() -> Void {
     // Read state from the observable store on every open
-    let selectedRule: Int32 = NightUIGetInt("MyMod", "selectedRule");
+    let selectedRule: Int32 = RuiGetInt("MyMod", "selectedRule");
 
-    NightUIRenderPage("MyMod", "rules-panel");
-    NightUIOn("MyMod", "rule-*", "OnClick", this, "OnRuleClicked");
+    RuiRenderPage("MyMod", "rules-panel");
+    RuiOn("MyMod", "rule-*", "OnClick", this, "OnRuleClicked");
 
     // Drive initial rendering from stored state
-    NightUISetString("MyMod", "activeRuleLabel", GetRuleLabel(selectedRule));
+    RuiSetString("MyMod", "activeRuleLabel", GetRuleLabel(selectedRule));
   }
 
   protected cb func OnRuleClicked(evt: inkPointerEvent) -> Bool {
@@ -63,8 +63,8 @@ public class MyController extends inkGameController {
       let ruleId: Int32 = ParseRuleId(evt.GetTarget().GetName());
 
       // Read-modify-write: pull current state, update, write back
-      NightUISetInt("MyMod", "selectedRule", ruleId);
-      NightUISetString("MyMod", "activeRuleLabel", GetRuleLabel(ruleId));
+      RuiSetInt("MyMod", "selectedRule", ruleId);
+      RuiSetString("MyMod", "activeRuleLabel", GetRuleLabel(ruleId));
     }
     return false;
   }
@@ -82,15 +82,15 @@ Because fresh keys return empty string / `0`, you need to distinguish "player ha
 ```swift
 protected cb func OnInitialize() -> Void {
   // First-run defaults — only written when the key has never been set
-  if Equals(NightUIGetString("MyMod", "difficulty"), "") {
-    NightUISetString("MyMod", "difficulty", "normal");
-    NightUISetInt("MyMod", "scoreMultiplier", 1);
-    NightUISetInt("MyMod", "livesRemaining", 3);
+  if Equals(RuiGetString("MyMod", "difficulty"), "") {
+    RuiSetString("MyMod", "difficulty", "normal");
+    RuiSetInt("MyMod", "scoreMultiplier", 1);
+    RuiSetInt("MyMod", "livesRemaining", 3);
   }
 
   // Always render after defaults are guaranteed to be present
-  NightUIRenderPage("MyMod", "game-settings");
-  NightUIOn("MyMod", "difficulty-btn", "OnClick", this, "OnDifficultyClicked");
+  RuiRenderPage("MyMod", "game-settings");
+  RuiOn("MyMod", "difficulty-btn", "OnClick", this, "OnDifficultyClicked");
 }
 ```
 
@@ -100,7 +100,7 @@ This guard runs on every `OnInitialize` call (every menu open), but writes are s
 
 ## What is not supported
 
-NightUI intentionally excludes some persistence features that would require deeper game integration.
+Rui intentionally excludes some persistence features that would require deeper game integration.
 
 | Feature | Supported | Notes |
 |---------|-----------|-------|
@@ -109,4 +109,4 @@ NightUI intentionally excludes some persistence features that would require deep
 | **Per-save persistence** | **No** | Values are not serialized to save files. State is lost on game quit. |
 | **Cross-mod state sharing** | **No** | Each mod's observables are keyed by `modName`. Another mod cannot read or write your keys. |
 
-If you need values that survive across game sessions (quit and relaunch), you must manage that yourself — common approaches include writing to a mod-owned file in `red4ext/plugins/` or using a TweakDB entry, both outside of NightUI's scope.
+If you need values that survive across game sessions (quit and relaunch), you must manage that yourself — common approaches include writing to a mod-owned file in `red4ext/plugins/` or using a TweakDB entry, both outside of Rui's scope.

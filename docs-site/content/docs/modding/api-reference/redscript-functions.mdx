@@ -1,12 +1,12 @@
 ---
 title: Redscript Functions
-description: Complete reference for all NightUI native functions and the NightUIOn helper, grouped by category.
+description: Complete reference for all Rui native functions and the RuiOn helper, grouped by category.
 ---
 
 # Redscript Functions
 
-NightUI exposes its functionality through native functions registered by the RED4ext C++ plugin and
-one pure-redscript helper. All native functions are declared in `r6/scripts/NightUI/NightUI.reds`
+Rui exposes its functionality through native functions registered by the RED4ext C++ plugin and
+one pure-redscript helper. All native functions are declared in `r6/scripts/Rui/Rui.reds`
 and are available globally — no import or class instantiation required.
 
 Syntax highlighting below uses `swift` as the closest available match for redscript.
@@ -15,15 +15,15 @@ Syntax highlighting below uses `swift` as the closest available match for redscr
 
 ## Rendering
 
-### NightUIRenderPage
+### RuiRenderPage
 
 ```swift
-native func NightUIRenderPage(parentWidget: wref<inkWidget>, modName: String, pageName: String) -> Bool
+native func RuiRenderPage(parentWidget: wref<inkWidget>, modName: String, pageName: String) -> Bool
 ```
 
 Parses the named `.inkx` page for the given mod (or returns a cached parse), renders it into
 `parentWidget` as a subtree of native Ink widgets, and stores the resulting widget-ID map for
-subsequent lookups via `NightUIGetWidgetByID`.
+subsequent lookups via `RuiGetWidgetByID`.
 
 Any existing children of `parentWidget` are **not** cleared automatically — call
 `RemoveAllChildren()` on the parent before re-rendering if you need a clean slate.
@@ -31,7 +31,7 @@ Any existing children of `parentWidget` are **not** cleared automatically — ca
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `parentWidget` | `wref<inkWidget>` | The compound widget that will receive the rendered subtree. Must be a valid `inkCompoundWidget`. |
-| `modName` | `String` | The mod identifier matching the `mod` field in `nightui.yml`. |
+| `modName` | `String` | The mod identifier matching the `mod` field in `rui.yml`. |
 | `pageName` | `String` | The page file to render, without the `.inkx` extension. |
 
 **Returns** `true` if rendering succeeded and at least one root widget was created; `false` if the
@@ -42,7 +42,7 @@ page file was not found, failed to parse, or `parentWidget` was null.
 ```swift
 let panel = parentCompound as inkCompoundWidget;
 panel.RemoveAllChildren();
-let ok = NightUIRenderPage(panel, "MyMod", "main");
+let ok = RuiRenderPage(panel, "MyMod", "main");
 if !ok {
   // handle failure — page file missing or parse error
 }
@@ -52,32 +52,32 @@ if !ok {
 
 ## Mod Registry
 
-Functions for iterating over the mods that NightUI discovered at startup (auto-scanned from
-`r6/nightui/*/nightui.yml`). Useful for building dynamic tab lists or mod-picker UIs.
+Functions for iterating over the mods that Rui discovered at startup (auto-scanned from
+`r6/rui/*/rui.yml`). Useful for building dynamic tab lists or mod-picker UIs.
 
-### NightUIGetModCount
+### RuiGetModCount
 
 ```swift
-native func NightUIGetModCount() -> Int32
+native func RuiGetModCount() -> Int32
 ```
 
-Returns the number of mods currently registered with NightUI.
+Returns the number of mods currently registered with Rui.
 
 **Returns** An `Int32` count. Returns `0` if no mods have been registered.
 
 **Example**
 
 ```swift
-let count = NightUIGetModCount();
-// count is 2 if NightUITest and OutfitRules are installed
+let count = RuiGetModCount();
+// count is 2 if RuiTest and OutfitRules are installed
 ```
 
 ---
 
-### NightUIGetModNameByIndex
+### RuiGetModNameByIndex
 
 ```swift
-native func NightUIGetModNameByIndex(index: Int32) -> String
+native func RuiGetModNameByIndex(index: Int32) -> String
 ```
 
 Returns the internal name of the mod at the given index. The mod list is sorted alphabetically
@@ -87,15 +87,15 @@ and is stable for the lifetime of the game session.
 |-----------|------|-------------|
 | `index` | `Int32` | Zero-based index into the registered mod list. |
 
-**Returns** The mod name string (matches the `mod` field in `nightui.yml`). Returns an empty string
+**Returns** The mod name string (matches the `mod` field in `rui.yml`). Returns an empty string
 if `index` is out of range.
 
 **Example**
 
 ```swift
 let i = 0;
-while i < NightUIGetModCount() {
-  let name = NightUIGetModNameByIndex(i);
+while i < RuiGetModCount() {
+  let name = RuiGetModNameByIndex(i);
   // use name ...
   i += 1;
 }
@@ -103,37 +103,37 @@ while i < NightUIGetModCount() {
 
 ---
 
-### NightUIGetModEntryPage
+### RuiGetModEntryPage
 
 ```swift
-native func NightUIGetModEntryPage(modName: String) -> String
+native func RuiGetModEntryPage(modName: String) -> String
 ```
 
-Returns the entry page name configured in `nightui.yml` for the given mod.
+Returns the entry page name configured in `rui.yml` for the given mod.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `modName` | `String` | The mod identifier. |
 
-**Returns** The `entryPage` value from `nightui.yml`. Returns an empty string if the mod is not
+**Returns** The `entryPage` value from `rui.yml`. Returns an empty string if the mod is not
 registered. Callers should fall back to `"main"` when the result is empty.
 
 **Example**
 
 ```swift
-let entry = NightUIGetModEntryPage("MyMod");
+let entry = RuiGetModEntryPage("MyMod");
 if StrLen(entry) == 0 {
   entry = "main";
 }
-NightUIRenderPage(panel, "MyMod", entry);
+RuiRenderPage(panel, "MyMod", entry);
 ```
 
 ---
 
-### NightUIGetModLabel
+### RuiGetModLabel
 
 ```swift
-native func NightUIGetModLabel(modName: String) -> String
+native func RuiGetModLabel(modName: String) -> String
 ```
 
 Returns the human-readable tab label configured for the mod.
@@ -142,15 +142,15 @@ Returns the human-readable tab label configured for the mod.
 |-----------|------|-------------|
 | `modName` | `String` | The mod identifier. |
 
-**Returns** The `inject.label` value from `nightui.yml`. Returns an empty string if the mod is not
+**Returns** The `inject.label` value from `rui.yml`. Returns an empty string if the mod is not
 registered or has no label configured.
 
 ---
 
-### NightUIGetModIcon
+### RuiGetModIcon
 
 ```swift
-native func NightUIGetModIcon(modName: String) -> String
+native func RuiGetModIcon(modName: String) -> String
 ```
 
 Returns the icon CName string configured for the mod's hub tab.
@@ -159,22 +159,22 @@ Returns the icon CName string configured for the mod's hub tab.
 |-----------|------|-------------|
 | `modName` | `String` | The mod identifier. |
 
-**Returns** The `inject.icon` value from `nightui.yml`, or an empty string if not set (the
+**Returns** The `inject.icon` value from `rui.yml`, or an empty string if not set (the
 tab-injection code defaults to `"ico_inteli"` when this is empty).
 
 ---
 
 ## Observables
 
-NightUI's reactivity layer stores named string and integer values per mod. When a value changes,
+Rui's reactivity layer stores named string and integer values per mod. When a value changes,
 all widgets in the currently-rendered page that are bound to that name update automatically.
 
 All observable keys are scoped to a mod — two mods can use the same key name without conflict.
 
-### NightUISetString
+### RuiSetString
 
 ```swift
-native func NightUISetString(modName: String, name: String, value: String) -> Void
+native func RuiSetString(modName: String, name: String, value: String) -> Void
 ```
 
 Sets a named string observable for the given mod. Any widgets bound to `name` in the currently
@@ -189,15 +189,15 @@ rendered page update immediately.
 **Example**
 
 ```swift
-NightUISetString("MyMod", "status", "Online");
+RuiSetString("MyMod", "status", "Online");
 ```
 
 ---
 
-### NightUISetInt
+### RuiSetInt
 
 ```swift
-native func NightUISetInt(modName: String, name: String, value: Int32) -> Void
+native func RuiSetInt(modName: String, name: String, value: Int32) -> Void
 ```
 
 Sets a named integer observable for the given mod. The integer is stored internally as a string
@@ -212,16 +212,16 @@ Sets a named integer observable for the given mod. The integer is stored interna
 **Example**
 
 ```swift
-let count = NightUIGetInt("MyMod", "counter") + 1;
-NightUISetInt("MyMod", "counter", count);
+let count = RuiGetInt("MyMod", "counter") + 1;
+RuiSetInt("MyMod", "counter", count);
 ```
 
 ---
 
-### NightUIGetString
+### RuiGetString
 
 ```swift
-native func NightUIGetString(modName: String, name: String) -> String
+native func RuiGetString(modName: String, name: String) -> String
 ```
 
 Reads the current value of a named string observable.
@@ -238,17 +238,17 @@ is not registered. Use an empty-string check to detect first-run initialization.
 
 ```swift
 // Initialize on first render only
-if StrLen(NightUIGetString("MyMod", "status")) == 0 {
-  NightUISetString("MyMod", "status", "Online");
+if StrLen(RuiGetString("MyMod", "status")) == 0 {
+  RuiSetString("MyMod", "status", "Online");
 }
 ```
 
 ---
 
-### NightUIGetInt
+### RuiGetInt
 
 ```swift
-native func NightUIGetInt(modName: String, name: String) -> Int32
+native func RuiGetInt(modName: String, name: String) -> Int32
 ```
 
 Reads the current value of a named integer observable.
@@ -264,21 +264,21 @@ registered.
 **Example**
 
 ```swift
-let current = NightUIGetInt("MyMod", "counter");
-NightUISetInt("MyMod", "counter", current + 1);
+let current = RuiGetInt("MyMod", "counter");
+RuiSetInt("MyMod", "counter", current + 1);
 ```
 
 ---
 
 ## Widget Lookup
 
-After a successful `NightUIRenderPage` call, the plugin stores a map of every widget that was
+After a successful `RuiRenderPage` call, the plugin stores a map of every widget that was
 assigned an `id` attribute in the `.inkx` file. These functions provide access to that map.
 
-### NightUIGetWidgetByID
+### RuiGetWidgetByID
 
 ```swift
-native func NightUIGetWidgetByID(modName: String, widgetId: String) -> wref<inkWidget>
+native func RuiGetWidgetByID(modName: String, widgetId: String) -> wref<inkWidget>
 ```
 
 Looks up a rendered widget by its `.inkx` `id` attribute. The returned reference is a weak
@@ -295,7 +295,7 @@ not found or the widget has been destroyed.
 **Example**
 
 ```swift
-let btn = NightUIGetWidgetByID("MyMod", "confirm-btn");
+let btn = RuiGetWidgetByID("MyMod", "confirm-btn");
 if IsDefined(btn) {
   btn.RegisterToCallback(n"OnClick", this, n"OnConfirmClicked");
 }
@@ -303,10 +303,10 @@ if IsDefined(btn) {
 
 ---
 
-### NightUIGetWidgetIDCount
+### RuiGetWidgetIDCount
 
 ```swift
-native func NightUIGetWidgetIDCount(modName: String) -> Int32
+native func RuiGetWidgetIDCount(modName: String) -> Int32
 ```
 
 Returns the number of widgets that have an `id` attribute in the most recently rendered page for
@@ -321,10 +321,10 @@ rendered yet.
 
 ---
 
-### NightUIGetWidgetIDByIndex
+### RuiGetWidgetIDByIndex
 
 ```swift
-native func NightUIGetWidgetIDByIndex(modName: String, index: Int32) -> String
+native func RuiGetWidgetIDByIndex(modName: String, index: Int32) -> String
 ```
 
 Returns the widget ID at a given index. IDs are returned in alphabetical order, which is stable
@@ -340,10 +340,10 @@ across calls for the same rendered page.
 **Example**
 
 ```swift
-let count = NightUIGetWidgetIDCount("MyMod");
+let count = RuiGetWidgetIDCount("MyMod");
 let i = 0;
 while i < count {
-  let id = NightUIGetWidgetIDByIndex("MyMod", i);
+  let id = RuiGetWidgetIDByIndex("MyMod", i);
   // register callbacks, inspect IDs, etc.
   i += 1;
 }
@@ -353,14 +353,14 @@ while i < count {
 
 ## Helper
 
-### NightUIOn
+### RuiOn
 
 ```swift
-public static func NightUIOn(modName: String, widgetId: String, event: CName, target: ref<IScriptable>, callback: CName) -> Void
+public static func RuiOn(modName: String, widgetId: String, event: CName, target: ref<IScriptable>, callback: CName) -> Void
 ```
 
-A pure-redscript convenience wrapper around `NightUIGetWidgetByID` and `inkWidget.RegisterToCallback`.
-Unlike the native functions above, this is implemented in `NightUI.reds` and is not backed by C++.
+A pure-redscript convenience wrapper around `RuiGetWidgetByID` and `inkWidget.RegisterToCallback`.
+Unlike the native functions above, this is implemented in `Rui.reds` and is not backed by C++.
 
 Supports a **trailing wildcard** in `widgetId` — if `widgetId` ends with `"*"`, the function
 iterates all widget IDs for the mod and registers the callback on every widget whose ID starts with
@@ -379,7 +379,7 @@ the prefix before the `"*"`.
 **Example — exact ID**
 
 ```swift
-NightUIOn("MyMod", "confirm-btn", n"OnClick", this, n"OnConfirmClicked");
+RuiOn("MyMod", "confirm-btn", n"OnClick", this, n"OnConfirmClicked");
 ```
 
 **Example — wildcard**
@@ -387,7 +387,7 @@ NightUIOn("MyMod", "confirm-btn", n"OnClick", this, n"OnConfirmClicked");
 ```swift
 // Registers OnEditClicked on every widget whose id starts with "edit-"
 // e.g. "edit-0", "edit-1", "edit-42"
-NightUIOn("MyMod", "edit-*", n"OnClick", this, n"OnEditClicked");
+RuiOn("MyMod", "edit-*", n"OnClick", this, n"OnEditClicked");
 ```
 
 The wildcard form is particularly useful for data-driven lists where rows have IDs like

@@ -1,11 +1,11 @@
 ---
 title: Redscript Bridge
-description: How NightUI.reds hooks into the game's UI controllers to inject tabs, create the content panel, and wire callbacks from rendered widgets.
+description: How Rui.reds hooks into the game's UI controllers to inject tabs, create the content panel, and wire callbacks from rendered widgets.
 ---
 
 # Redscript Bridge
 
-All game-side integration lives in a single file: `redscript/NightUI.reds`. It uses
+All game-side integration lives in a single file: `redscript/Rui.reds`. It uses
 Codeware's `@wrapMethod` and `@addField`/`@addMethod` decorators to extend existing
 game controllers without modifying their compiled scripts.
 
@@ -21,17 +21,17 @@ public func AddMenus(
     subMenuData: MenuData,
     forceRefreshLines: Bool
 ) -> Void {
-    let modCount = NightUIGetModCount();
+    let modCount = RuiGetModCount();
     let i = 0;
     while i < modCount {
-        let modName  = NightUIGetModNameByIndex(i);
-        let label    = NightUIGetModLabel(modName);
+        let modName  = RuiGetModNameByIndex(i);
+        let label    = RuiGetModLabel(modName);
 
         let menu: MenuData;
         menu.identifier      = 200 + i;
         menu.label           = label;
         menu.icon            = n"ico_inteli";
-        menu.fullscreenName  = n"nightui_screen";
+        menu.fullscreenName  = n"rui_screen";
         menu.disabled        = false;
         menu.parentIdentifier = -1;
 
@@ -43,8 +43,8 @@ public func AddMenus(
 }
 ```
 
-`NightUIGetModCount` and `NightUIGetModNameByIndex` are native functions backed by
-`NightUISystem::GetModNames()`. One `MenuData` entry is appended per registered mod
+`RuiGetModCount` and `RuiGetModNameByIndex` are native functions backed by
+`RuiSystem::GetModNames()`. One `MenuData` entry is appended per registered mod
 before the original `AddMenus` runs. Identifiers start at 200 to avoid collision with
 the game's own menu IDs.
 
@@ -52,12 +52,12 @@ the game's own menu IDs.
 
 ## Content Panel
 
-A single shared `inkCanvas` named `nightui_panel` is created once in
+A single shared `inkCanvas` named `rui_panel` is created once in
 `MenuHubGameController.OnInitialize`:
 
 ```swift
 @addField(MenuHubGameController)
-private let m_nightuiPanel: wref<inkWidget>;
+private let m_ruiPanel: wref<inkWidget>;
 
 @wrapMethod(MenuHubGameController)
 protected cb func OnInitialize() -> Bool {
@@ -65,13 +65,13 @@ protected cb func OnInitialize() -> Bool {
 
     let root  = this.GetRootCompoundWidget();
     let panel = new inkCanvas();
-    panel.SetName(n"nightui_panel");
+    panel.SetName(n"rui_panel");
     panel.SetAnchor(inkEAnchor.Fill);
     panel.SetMargin(new inkMargin(0.0, 154.0, 0.0, 0.0));
     panel.SetVisible(false);
     panel.Reparent(root);
 
-    this.m_nightuiPanel = panel;
+    this.m_ruiPanel = panel;
 }
 ```
 
@@ -84,7 +84,7 @@ visibility is toggled by the tab-switching handler described below.
 
 `OnMenuChanged` fires whenever the user selects a hub tab. The wrapper scans registered
 mods to find which one matches the selected tab label, then shows or hides
-`nightui_panel` accordingly:
+`rui_panel` accordingly:
 
 ```swift
 @wrapMethod(SubMenuPanelLogicController)
@@ -93,11 +93,11 @@ protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
 
     // Find which mod owns this tab label
     let selectedMod = "";
-    let modCount    = NightUIGetModCount();
+    let modCount    = RuiGetModCount();
     let i = 0;
     while i < modCount {
-        let modName = NightUIGetModNameByIndex(i);
-        let label   = NightUIGetModLabel(modName);
+        let modName = RuiGetModNameByIndex(i);
+        let label   = RuiGetModLabel(modName);
         if Equals(value, label) {
             selectedMod = modName;
             break;
@@ -105,69 +105,69 @@ protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
         i += 1;
     }
 
-    // Walk up to locate nightui_panel in the widget tree
-    let nightuiPanel: wref<inkWidget>;
+    // Walk up to locate rui_panel in the widget tree
+    let ruiPanel: wref<inkWidget>;
     // ... (tree walk omitted for brevity) ...
 
     if StrLen(selectedMod) > 0 {
-        nightuiPanel.SetVisible(true);
-        if !Equals(selectedMod, this.m_nightuiCurrentMod) {
-            let parentCompound = nightuiPanel as inkCompoundWidget;
+        ruiPanel.SetVisible(true);
+        if !Equals(selectedMod, this.m_ruiCurrentMod) {
+            let parentCompound = ruiPanel as inkCompoundWidget;
             parentCompound.RemoveAllChildren();
-            this.RenderNightUIMod(parentCompound, selectedMod);
-            this.m_nightuiCurrentMod = selectedMod;
+            this.RenderRuiMod(parentCompound, selectedMod);
+            this.m_ruiCurrentMod = selectedMod;
         }
     } else {
-        nightuiPanel.SetVisible(false);
+        ruiPanel.SetVisible(false);
     }
 
     return result;
 }
 ```
 
-When the user switches to a different NightUI mod tab, `RemoveAllChildren` clears the
-previous mod's widget tree before `RenderNightUIMod` creates the new one. The panel is
+When the user switches to a different Rui mod tab, `RemoveAllChildren` clears the
+previous mod's widget tree before `RenderRuiMod` creates the new one. The panel is
 kept visible on repeated selections of the same tab without re-rendering.
 
 ---
 
-## Render Flow: `RenderNightUIMod`
+## Render Flow: `RenderRuiMod`
 
 ```swift
 @addMethod(SubMenuPanelLogicController)
-private func RenderNightUIMod(parent: ref<inkCompoundWidget>, modName: String) {
-    let entryPage = NightUIGetModEntryPage(modName);
+private func RenderRuiMod(parent: ref<inkCompoundWidget>, modName: String) {
+    let entryPage = RuiGetModEntryPage(modName);
     if StrLen(entryPage) == 0 {
         entryPage = "main";
     }
 
     // Initialise observables on first render (empty string means never set)
-    if Equals(modName, "NightUITest") {
-        if StrLen(NightUIGetString(modName, "status")) == 0 {
-            NightUISetString(modName, "status", "Online");
-            NightUISetInt(modName, "counter", 0);
+    if Equals(modName, "RuiTest") {
+        if StrLen(RuiGetString(modName, "status")) == 0 {
+            RuiSetString(modName, "status", "Online");
+            RuiSetInt(modName, "counter", 0);
         }
     }
 
-    let success = NightUIRenderPage(parent, modName, entryPage);
+    let success = RuiRenderPage(parent, modName, entryPage);
     if success {
         // Wire callbacks after render, once widget IDs are available
-        NightUIOn(modName, "test-btn",  n"OnClick", this, n"OnTestButtonClick");
+        RuiOn(modName, "test-btn",  n"OnClick", this, n"OnTestButtonClick");
     }
 }
 ```
 
 Steps in order:
 
-1. **Get entry page** — `NightUIGetModEntryPage` returns `config.entryPage` from the
-   mod's `nightui.yml`; falls back to `"main"` if empty.
+1. **Get entry page** — `RuiGetModEntryPage` returns `config.entryPage` from the
+   mod's `rui.yml`; falls back to `"main"` if empty.
 2. **Initialise observables** — On first render, observable values are empty strings.
-   The check `StrLen(NightUIGetString(...)) == 0` is the guard for "never set".
-   `NightUISetString` / `NightUISetInt` create the observable and store its initial
+   The check `StrLen(RuiGetString(...)) == 0` is the guard for "never set".
+   `RuiSetString` / `RuiSetInt` create the observable and store its initial
    value.
-3. **Render** — `NightUIRenderPage` calls into C++ to lex, parse, render, and store
+3. **Render** — `RuiRenderPage` calls into C++ to lex, parse, render, and store
    the widget ID map. Returns `true` on success.
-4. **Wire callbacks** — `NightUIOn` is called after a successful render so that widget
+4. **Wire callbacks** — `RuiOn` is called after a successful render so that widget
    IDs are already present in `widgetIdMap`.
 
 If rendering fails an inline `inkText` error widget is added to the parent panel
@@ -175,13 +175,13 @@ showing the failing mod and page name.
 
 ---
 
-## `NightUIOn` Helper
+## `RuiOn` Helper
 
-`NightUIOn` resolves widget IDs and registers a callback on each matching widget.
+`RuiOn` resolves widget IDs and registers a callback on each matching widget.
 It supports a trailing `*` wildcard to match all IDs with a given prefix:
 
 ```swift
-public static func NightUIOn(
+public static func RuiOn(
     modName: String,
     widgetId: String,
     event: CName,
@@ -190,12 +190,12 @@ public static func NightUIOn(
 ) -> Void {
     if StrContains(widgetId, "*") {
         let prefix = StrBeforeFirst(widgetId, "*");
-        let count  = NightUIGetWidgetIDCount(modName);
+        let count  = RuiGetWidgetIDCount(modName);
         let i = 0;
         while i < count {
-            let id = NightUIGetWidgetIDByIndex(modName, i);
+            let id = RuiGetWidgetIDByIndex(modName, i);
             if StrBeginsWith(id, prefix) {
-                let w = NightUIGetWidgetByID(modName, id);
+                let w = RuiGetWidgetByID(modName, id);
                 if IsDefined(w) {
                     w.RegisterToCallback(event, target, callback);
                 }
@@ -203,7 +203,7 @@ public static func NightUIOn(
             i += 1;
         }
     } else {
-        let w = NightUIGetWidgetByID(modName, widgetId);
+        let w = RuiGetWidgetByID(modName, widgetId);
         if IsDefined(w) {
             w.RegisterToCallback(event, target, callback);
         }
@@ -213,18 +213,18 @@ public static func NightUIOn(
 
 The wildcard form is used for table rows or repeated widgets that share a prefix,
 for example `"edit-*"` to match `edit-0`, `edit-1`, `edit-2`, and so on.
-`NightUIGetWidgetIDCount` and `NightUIGetWidgetIDByIndex` return the contents of
+`RuiGetWidgetIDCount` and `RuiGetWidgetIDByIndex` return the contents of
 `RegisteredMod::widgetIdMap` in sorted alphabetical order, which makes the index
 stable across identical renders.
 
 ---
 
-## `NightUIPage` Abstract Class
+## `RuiPage` Abstract Class
 
-`NightUI.reds` declares an abstract base class intended for future per-page controllers:
+`Rui.reds` declares an abstract base class intended for future per-page controllers:
 
 ```swift
-public abstract class NightUIPage extends IScriptable {
+public abstract class RuiPage extends IScriptable {
     protected func OnPageLoad(params: array<Variant>) -> Void {}
     protected func OnPageResume()  -> Void {}
     protected func OnPagePause()   -> Void {}

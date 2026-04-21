@@ -4,7 +4,7 @@
 #include <RED4ext/Scripting/IScriptable.hpp>
 #include <unordered_map>
 
-namespace NightUI {
+namespace Rui {
 
 struct RenderContext {
     RED4ext::v1::PluginHandle pluginHandle;
@@ -23,4 +23,4 @@ RenderedPage RenderPage(const PageNode& page,
                         RED4ext::IScriptable* parentWidget,
                         const RenderContext& ctx);
 
-} // namespace NightUI
+} // namespace Rui

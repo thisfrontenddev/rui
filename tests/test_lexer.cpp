@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include "parser/Lexer.hpp"
 
-using namespace NightUI;
+using namespace Rui;
 
 TEST_CASE("Lexer: empty input produces EOF", "[lexer]") {
     auto result = Lex("");

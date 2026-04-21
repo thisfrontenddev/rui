@@ -1,13 +1,13 @@
 ---
-title: nightui.yml Config
-description: Complete field reference for the nightui.yml mod registration file.
+title: rui.yml Config
+description: Complete field reference for the rui.yml mod registration file.
 ---
 
-# nightui.yml Config
+# rui.yml Config
 
-Every NightUI mod must include a `nightui.yml` file in its mod directory under `r6/nightui/`. The
+Every Rui mod must include a `rui.yml` file in its mod directory under `r6/rui/`. The
 plugin scans that directory at startup and registers any subdirectory that contains a valid
-`nightui.yml`.
+`rui.yml`.
 
 ---
 
@@ -16,9 +16,9 @@ plugin scans that directory at startup and registers any subdirectory that conta
 ```
 Cyberpunk 2077/
   r6/
-    nightui/
+    rui/
       MyMod/
-        nightui.yml        <-- this file
+        rui.yml        <-- this file
         ui/
           pages/
             main.inkx
@@ -51,9 +51,9 @@ inject:
 mod: "MyMod"
 ```
 
-**Required.** The unique identifier for this mod within the NightUI system. This string is the
-`modName` argument passed to every API function (`NightUIRenderPage`, `NightUISetString`,
-`NightUIOn`, etc.).
+**Required.** The unique identifier for this mod within the Rui system. This string is the
+`modName` argument passed to every API function (`RuiRenderPage`, `RuiSetString`,
+`RuiOn`, etc.).
 
 | | |
 |---|---|
@@ -72,7 +72,7 @@ players directly. CamelCase or PascalCase without spaces is recommended.
 entryPage: "main"
 ```
 
-**Required.** The page that NightUI renders when a player first opens this mod's UI. The value
+**Required.** The page that Rui renders when a player first opens this mod's UI. The value
 must match the filename of an `.inkx` file inside the `pages` directory, without the `.inkx`
 extension.
 
@@ -82,8 +82,8 @@ extension.
 | Required | Yes |
 | Example | `entryPage: "rules-editor"` |
 
-If `NightUIGetModEntryPage` returns an empty string (e.g. because this field was omitted), the
-tab-injection code in `NightUI.reds` falls back to `"main"`. It is still best practice to set
+If `RuiGetModEntryPage` returns an empty string (e.g. because this field was omitted), the
+tab-injection code in `Rui.reds` falls back to `"main"`. It is still best practice to set
 this field explicitly.
 
 ---
@@ -95,7 +95,7 @@ pages: "ui/pages/"
 ```
 
 **Required.** The path to the directory containing this mod's `.inkx` page files, relative to
-the mod's root directory (the folder that contains `nightui.yml`).
+the mod's root directory (the folder that contains `rui.yml`).
 
 | | |
 |---|---|
@@ -115,7 +115,7 @@ inject:
   type: "hub-tab"
 ```
 
-**Required.** Specifies how NightUI injects a trigger into the game's UI so players can open
+**Required.** Specifies how Rui injects a trigger into the game's UI so players can open
 this mod. Must be indented under the `inject:` key.
 
 | | |
@@ -125,11 +125,11 @@ this mod. Must be indented under the `inject:` key.
 | Allowed values | `"hub-tab"` |
 
 **`hub-tab`** — Adds a new tab to the in-game hub menu (the main menu screen with Backpack,
-Cyberware, Stats, etc.). NightUI hooks `SubMenuPanelLogicController.AddMenus` to inject the tab
+Cyberware, Stats, etc.). Rui hooks `SubMenuPanelLogicController.AddMenus` to inject the tab
 entry, and `OnMenuChanged` to render the page when the tab is selected.
 
 Additional injection types (`inventory-button`, `pause-menu-item`, `hotkey`) are planned for
-future releases. Custom injection — where the modder calls `NightUIRenderPage` directly from
+future releases. Custom injection — where the modder calls `RuiRenderPage` directly from
 their own hook — is always available regardless of this field.
 
 ---
@@ -181,7 +181,7 @@ atlas. Custom icon support (referencing mod-supplied atlas parts) is not yet imp
 
 ## Parser Limitations
 
-The YAML parser built into the NightUI plugin is intentionally minimal. It handles the flat
+The YAML parser built into the Rui plugin is intentionally minimal. It handles the flat
 key-value structure used above and one level of nesting for the `inject:` block. The following
 YAML features are **not supported** and will be silently ignored or misread:
 

@@ -1,27 +1,27 @@
 ---
 title: Installation
-description: Install NightUI's C++ plugin and redscript files, verify the prerequisites, and confirm the framework loads correctly.
+description: Install Rui's C++ plugin and redscript files, verify the prerequisites, and confirm the framework loads correctly.
 ---
 
 ## Prerequisites
 
-NightUI requires three framework mods. Install them before placing any NightUI files.
+Rui requires three framework mods. Install them before placing any Rui files.
 
 ### RED4ext
 
-RED4ext is the native plugin loader that loads `NightUI.dll` into the game process.
+RED4ext is the native plugin loader that loads `Rui.dll` into the game process.
 
 Download from [Nexus Mods — RED4ext](https://www.nexusmods.com/cyberpunk2077/mods/2380) and follow its installation instructions. After installing, `red4ext/plugins/` should exist in your Cyberpunk 2077 directory.
 
 ### redscript
 
-redscript is the script compiler that compiles `NightUI.reds` (and your mod's redscript files) at game startup.
+redscript is the script compiler that compiles `Rui.reds` (and your mod's redscript files) at game startup.
 
 Download from [Nexus Mods — redscript](https://www.nexusmods.com/cyberpunk2077/mods/1511). After installing, `r6/scripts/` should exist in your Cyberpunk 2077 directory.
 
 ### Codeware
 
-Codeware provides Ink widget utilities used by NightUI's redscript layer, including `import Codeware.UI.*` APIs.
+Codeware provides Ink widget utilities used by Rui's redscript layer, including `import Codeware.UI.*` APIs.
 
 Download from [Nexus Mods — Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7508).
 
@@ -29,9 +29,9 @@ Download from [Nexus Mods — Codeware](https://www.nexusmods.com/cyberpunk2077/
 
 ## File placement
 
-NightUI ships two files. Place them as follows:
+Rui ships two files. Place them as follows:
 
-### NightUI.dll
+### Rui.dll
 
 The C++ RED4ext plugin. This is the parser, renderer, binder, and native function host.
 
@@ -39,25 +39,25 @@ The C++ RED4ext plugin. This is the parser, renderer, binder, and native functio
 Cyberpunk 2077/
   red4ext/
     plugins/
-      NightUI/
-        NightUI.dll        <-- place here
+      Rui/
+        Rui.dll        <-- place here
 ```
 
-The plugin must be in its own subdirectory (`NightUI/`) inside `red4ext/plugins/`. RED4ext will not load a `.dll` placed directly in `red4ext/plugins/` without a containing folder.
+The plugin must be in its own subdirectory (`Rui/`) inside `red4ext/plugins/`. RED4ext will not load a `.dll` placed directly in `red4ext/plugins/` without a containing folder.
 
-### NightUI.reds
+### Rui.reds
 
-The redscript file that declares native functions, implements hub tab injection, and provides the `NightUIOn` event helper.
+The redscript file that declares native functions, implements hub tab injection, and provides the `RuiOn` event helper.
 
 ```
 Cyberpunk 2077/
   r6/
     scripts/
-      NightUI/
-        NightUI.reds       <-- place here
+      Rui/
+        Rui.reds       <-- place here
 ```
 
-Like the DLL, keep it in its own subdirectory (`NightUI/`) to avoid name collisions with other mods' scripts.
+Like the DLL, keep it in its own subdirectory (`Rui/`) to avoid name collisions with other mods' scripts.
 
 ---
 
@@ -69,17 +69,17 @@ After placing both files, your Cyberpunk 2077 directory should include:
 Cyberpunk 2077/
   red4ext/
     plugins/
-      NightUI/
-        NightUI.dll
+      Rui/
+        Rui.dll
   r6/
     scripts/
-      NightUI/
-        NightUI.reds
-    nightui/               <-- created by mods that use NightUI
-      (empty until you install a NightUI-based mod)
+      Rui/
+        Rui.reds
+    rui/               <-- created by mods that use Rui
+      (empty until you install a Rui-based mod)
 ```
 
-The `r6/nightui/` directory is created automatically by the first NightUI-based mod you install. NightUI scans it at startup for `nightui.yml` registration files.
+The `r6/rui/` directory is created automatically by the first Rui-based mod you install. Rui scans it at startup for `rui.yml` registration files.
 
 ---
 
@@ -101,32 +101,32 @@ Cyberpunk 2077/
 A successful load produces a line like:
 
 ```
-[NightUI] Plugin loaded. Scanning r6/nightui/ for mods...
-[NightUI] No mods registered (r6/nightui/ is empty or missing).
+[Rui] Plugin loaded. Scanning r6/rui/ for mods...
+[Rui] No mods registered (r6/rui/ is empty or missing).
 ```
 
-If no NightUI-based mods are installed, the "No mods registered" message is expected and correct.
+If no Rui-based mods are installed, the "No mods registered" message is expected and correct.
 
-If a NightUI-based mod is already installed, you will instead see:
+If a Rui-based mod is already installed, you will instead see:
 
 ```
-[NightUI] Plugin loaded. Scanning r6/nightui/ for mods...
-[NightUI] Registered mod: NightUITest (entry: main, inject: hub-tab "NIGHTUI")
+[Rui] Plugin loaded. Scanning r6/rui/ for mods...
+[Rui] Registered mod: RuiTest (entry: main, inject: hub-tab "RUI")
 ```
 
 ### Common problems
 
-**`NightUI.dll` does not appear in the log at all**
+**`Rui.dll` does not appear in the log at all**
 
 RED4ext is not loading the plugin. Confirm:
-- `NightUI.dll` is in `red4ext/plugins/NightUI/NightUI.dll` (the subdirectory is required)
+- `Rui.dll` is in `red4ext/plugins/Rui/Rui.dll` (the subdirectory is required)
 - RED4ext itself is installed correctly and its own log shows no errors
-- The game version matches what NightUI was built against
+- The game version matches what Rui was built against
 
-**`NightUI.reds` compile errors in the redscript log**
+**`Rui.reds` compile errors in the redscript log**
 
 Check `r6/logs/redscript_rCURRENT.log`. Errors here usually mean redscript is not installed, or the Codeware dependency is missing (`import Codeware.UI.*` will fail without Codeware).
 
-**Hub tabs don't appear after installing a NightUI mod**
+**Hub tabs don't appear after installing a Rui mod**
 
-Confirm the mod's `nightui.yml` is at `r6/nightui/<ModName>/nightui.yml` and that `inject: type: hub-tab` is set. If the file is present but tabs are missing, check the RED4ext log for a registration message for that mod name.
+Confirm the mod's `rui.yml` is at `r6/rui/<ModName>/rui.yml` and that `inject: type: hub-tab` is set. If the file is present but tabs are missing, check the RED4ext log for a registration message for that mod name.

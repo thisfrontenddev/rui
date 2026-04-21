@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-namespace NightUI {
+namespace Rui {
 
 struct LexResult {
     std::vector<Token> tokens;
@@ -12,4 +12,4 @@ struct LexResult {
 
 LexResult Lex(const std::string& source, const std::string& filename = "<input>");
 
-} // namespace NightUI
+} // namespace Rui

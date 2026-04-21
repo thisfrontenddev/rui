@@ -4,33 +4,33 @@ import Codeware.UI.*
 // Native function declarations — implemented in C++ RED4ext plugin
 // =============================================================================
 
-native func NightUIRenderPage(parentWidget: wref<inkWidget>, modName: String, pageName: String) -> Bool;
-native func NightUIGetModEntryPage(modName: String) -> String;
-native func NightUIGetModCount() -> Int32;
-native func NightUIGetModNameByIndex(index: Int32) -> String;
-native func NightUIGetModLabel(modName: String) -> String;
-native func NightUIGetModIcon(modName: String) -> String;
-native func NightUISetString(modName: String, name: String, value: String) -> Void;
-native func NightUISetInt(modName: String, name: String, value: Int32) -> Void;
-native func NightUIGetString(modName: String, name: String) -> String;
-native func NightUIGetInt(modName: String, name: String) -> Int32;
-native func NightUIGetWidgetByID(modName: String, widgetId: String) -> wref<inkWidget>;
-native func NightUIGetWidgetIDCount(modName: String) -> Int32;
-native func NightUIGetWidgetIDByIndex(modName: String, index: Int32) -> String;
+native func RuiRenderPage(parentWidget: wref<inkWidget>, modName: String, pageName: String) -> Bool;
+native func RuiGetModEntryPage(modName: String) -> String;
+native func RuiGetModCount() -> Int32;
+native func RuiGetModNameByIndex(index: Int32) -> String;
+native func RuiGetModLabel(modName: String) -> String;
+native func RuiGetModIcon(modName: String) -> String;
+native func RuiSetString(modName: String, name: String, value: String) -> Void;
+native func RuiSetInt(modName: String, name: String, value: Int32) -> Void;
+native func RuiGetString(modName: String, name: String) -> String;
+native func RuiGetInt(modName: String, name: String) -> Int32;
+native func RuiGetWidgetByID(modName: String, widgetId: String) -> wref<inkWidget>;
+native func RuiGetWidgetIDCount(modName: String) -> Int32;
+native func RuiGetWidgetIDByIndex(modName: String, index: Int32) -> String;
 
 // =============================================================================
 // Event registration helper — supports trailing wildcard (e.g. "edit-*")
 // =============================================================================
 
-public static func NightUIOn(modName: String, widgetId: String, event: CName, target: ref<IScriptable>, callback: CName) -> Void {
+public static func RuiOn(modName: String, widgetId: String, event: CName, target: ref<IScriptable>, callback: CName) -> Void {
     if StrContains(widgetId, "*") {
         let prefix = StrBeforeFirst(widgetId, "*");
-        let count = NightUIGetWidgetIDCount(modName);
+        let count = RuiGetWidgetIDCount(modName);
         let i = 0;
         while i < count {
-            let id = NightUIGetWidgetIDByIndex(modName, i);
+            let id = RuiGetWidgetIDByIndex(modName, i);
             if StrBeginsWith(id, prefix) {
-                let w = NightUIGetWidgetByID(modName, id);
+                let w = RuiGetWidgetByID(modName, id);
                 if IsDefined(w) {
                     w.RegisterToCallback(event, target, callback);
                 }
@@ -38,7 +38,7 @@ public static func NightUIOn(modName: String, widgetId: String, event: CName, ta
             i += 1;
         }
     } else {
-        let w = NightUIGetWidgetByID(modName, widgetId);
+        let w = RuiGetWidgetByID(modName, widgetId);
         if IsDefined(w) {
             w.RegisterToCallback(event, target, callback);
         }
@@ -46,24 +46,24 @@ public static func NightUIOn(modName: String, widgetId: String, event: CName, ta
 }
 
 // =============================================================================
-// NightUI Framework — Dynamic multi-mod tab injection
+// Rui Framework — Dynamic multi-mod tab injection
 // =============================================================================
 
-// --- Inject one hub tab per registered NightUI mod ---
+// --- Inject one hub tab per registered Rui mod ---
 
 @wrapMethod(SubMenuPanelLogicController)
 public func AddMenus(selectedMenu: script_ref<MenuData>, menuDataArray: script_ref<array<MenuData>>, subMenuData: MenuData, forceRefreshLines: Bool) -> Void {
-    let modCount = NightUIGetModCount();
+    let modCount = RuiGetModCount();
     let i = 0;
     while i < modCount {
-        let modName = NightUIGetModNameByIndex(i);
-        let label = NightUIGetModLabel(modName);
+        let modName = RuiGetModNameByIndex(i);
+        let label = RuiGetModLabel(modName);
 
         let menu: MenuData;
         menu.identifier = 200 + i;
         menu.label = label;
         menu.icon = n"ico_inteli";
-        menu.fullscreenName = n"nightui_screen";
+        menu.fullscreenName = n"rui_screen";
         menu.disabled = false;
         menu.parentIdentifier = -1;
 
@@ -77,7 +77,7 @@ public func AddMenus(selectedMenu: script_ref<MenuData>, menuDataArray: script_r
 // --- Content panel on game controller ---
 
 @addField(MenuHubGameController)
-private let m_nightuiPanel: wref<inkWidget>;
+private let m_ruiPanel: wref<inkWidget>;
 
 @wrapMethod(MenuHubGameController)
 protected cb func OnInitialize() -> Bool {
@@ -86,31 +86,31 @@ protected cb func OnInitialize() -> Bool {
     let root = this.GetRootCompoundWidget();
 
     let panel = new inkCanvas();
-    panel.SetName(n"nightui_panel");
+    panel.SetName(n"rui_panel");
     panel.SetAnchor(inkEAnchor.Fill);
     panel.SetMargin(new inkMargin(0.0, 154.0, 0.0, 0.0));
     panel.SetVisible(false);
     panel.Reparent(root);
 
-    this.m_nightuiPanel = panel;
+    this.m_ruiPanel = panel;
 }
 
 // --- Tab selection handler ---
 
 @addField(SubMenuPanelLogicController)
-private let m_nightuiCurrentMod: String;
+private let m_ruiCurrentMod: String;
 
 @wrapMethod(SubMenuPanelLogicController)
 protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
     let result = wrappedMethod(index, value);
 
-    // Match tab label to a registered NightUI mod
+    // Match tab label to a registered Rui mod
     let selectedMod = "";
-    let modCount = NightUIGetModCount();
+    let modCount = RuiGetModCount();
     let i = 0;
     while i < modCount {
-        let modName = NightUIGetModNameByIndex(i);
-        let label = NightUIGetModLabel(modName);
+        let modName = RuiGetModNameByIndex(i);
+        let label = RuiGetModLabel(modName);
         if Equals(value, label) {
             selectedMod = modName;
             break;
@@ -118,16 +118,16 @@ protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
         i += 1;
     }
 
-    // Find the shared NightUI panel
-    let nightuiPanel: wref<inkWidget>;
+    // Find the shared Rui panel
+    let ruiPanel: wref<inkWidget>;
     let w = this.GetRootWidget();
     let j = 0;
     while IsDefined(w) && j < 20 {
         let compound = w as inkCompoundWidget;
         if IsDefined(compound) {
-            let found = compound.GetWidgetByPathName(n"nightui_panel");
+            let found = compound.GetWidgetByPathName(n"rui_panel");
             if IsDefined(found) {
-                nightuiPanel = found;
+                ruiPanel = found;
                 break;
             }
         }
@@ -136,22 +136,22 @@ protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
     }
 
     if StrLen(selectedMod) > 0 {
-        if IsDefined(nightuiPanel) {
-            nightuiPanel.SetVisible(true);
+        if IsDefined(ruiPanel) {
+            ruiPanel.SetVisible(true);
 
             // Render on first selection or when switching to a different mod
-            if !Equals(selectedMod, this.m_nightuiCurrentMod) {
-                let parentCompound = nightuiPanel as inkCompoundWidget;
+            if !Equals(selectedMod, this.m_ruiCurrentMod) {
+                let parentCompound = ruiPanel as inkCompoundWidget;
                 if IsDefined(parentCompound) {
                     parentCompound.RemoveAllChildren();
-                    this.RenderNightUIMod(parentCompound, selectedMod);
-                    this.m_nightuiCurrentMod = selectedMod;
+                    this.RenderRuiMod(parentCompound, selectedMod);
+                    this.m_ruiCurrentMod = selectedMod;
                 }
             }
         }
     } else {
-        if IsDefined(nightuiPanel) {
-            nightuiPanel.SetVisible(false);
+        if IsDefined(ruiPanel) {
+            ruiPanel.SetVisible(false);
         }
     }
 
@@ -163,13 +163,13 @@ protected cb func OnMenuChanged(index: Int32, value: String) -> Bool {
 @addMethod(SubMenuPanelLogicController)
 protected cb func OnTestButtonClick(evt: ref<inkPointerEvent>) -> Bool {
     if evt.IsAction(n"click") {
-        let count = NightUIGetInt("NightUITest", "counter") + 1;
-        NightUISetInt("NightUITest", "counter", count);
+        let count = RuiGetInt("RuiTest", "counter") + 1;
+        RuiSetInt("RuiTest", "counter", count);
 
         if count % 2 == 0 {
-            NightUISetString("NightUITest", "status", "Online");
+            RuiSetString("RuiTest", "status", "Online");
         } else {
-            NightUISetString("NightUITest", "status", "Offline");
+            RuiSetString("RuiTest", "status", "Offline");
         }
     }
 }
@@ -177,47 +177,47 @@ protected cb func OnTestButtonClick(evt: ref<inkPointerEvent>) -> Bool {
 @addMethod(SubMenuPanelLogicController)
 protected cb func OnAddRuleClick(evt: ref<inkPointerEvent>) -> Bool {
     if evt.IsAction(n"click") {
-        let count = NightUIGetInt("OutfitRules", "ruleCount") + 1;
-        NightUISetInt("OutfitRules", "ruleCount", count);
+        let count = RuiGetInt("OutfitRules", "ruleCount") + 1;
+        RuiSetInt("OutfitRules", "ruleCount", count);
     }
 }
 
 // --- Render a mod's entry page via C++ .inkx renderer ---
 
 @addMethod(SubMenuPanelLogicController)
-private func RenderNightUIMod(parent: ref<inkCompoundWidget>, modName: String) {
-    let entryPage = NightUIGetModEntryPage(modName);
+private func RenderRuiMod(parent: ref<inkCompoundWidget>, modName: String) {
+    let entryPage = RuiGetModEntryPage(modName);
     if StrLen(entryPage) == 0 {
         entryPage = "main";
     }
 
     // Initialize observables on first render only (empty = never set)
-    if Equals(modName, "NightUITest") {
-        if StrLen(NightUIGetString(modName, "status")) == 0 {
-            NightUISetString(modName, "status", "Online");
-            NightUISetInt(modName, "counter", 0);
+    if Equals(modName, "RuiTest") {
+        if StrLen(RuiGetString(modName, "status")) == 0 {
+            RuiSetString(modName, "status", "Online");
+            RuiSetInt(modName, "counter", 0);
         }
     }
     if Equals(modName, "OutfitRules") {
-        if StrLen(NightUIGetString(modName, "ruleCount")) == 0 {
-            NightUISetInt(modName, "ruleCount", 0);
+        if StrLen(RuiGetString(modName, "ruleCount")) == 0 {
+            RuiSetInt(modName, "ruleCount", 0);
         }
     }
 
-    let success = NightUIRenderPage(parent, modName, entryPage);
+    let success = RuiRenderPage(parent, modName, entryPage);
     if success {
         // Wire button click handlers after render
-        if Equals(modName, "NightUITest") {
-            NightUIOn(modName, "test-btn", n"OnClick", this, n"OnTestButtonClick");
+        if Equals(modName, "RuiTest") {
+            RuiOn(modName, "test-btn", n"OnClick", this, n"OnTestButtonClick");
         }
         if Equals(modName, "OutfitRules") {
-            NightUIOn(modName, "add-rule", n"OnClick", this, n"OnAddRuleClick");
-            NightUIOn(modName, "edit-rule", n"OnClick", this, n"OnAddRuleClick");
+            RuiOn(modName, "add-rule", n"OnClick", this, n"OnAddRuleClick");
+            RuiOn(modName, "edit-rule", n"OnClick", this, n"OnAddRuleClick");
         }
     }
     if !success {
         let errorText = new inkText();
-        errorText.SetText("NightUI: failed to render " + modName + "/" + entryPage + ".inkx");
+        errorText.SetText("Rui: failed to render " + modName + "/" + entryPage + ".inkx");
         errorText.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily", n"Regular");
         errorText.SetFontSize(24);
         errorText.SetHorizontalAlignment(textHorizontalAlignment.Center);
@@ -238,7 +238,7 @@ protected cb func OnUninitialize() -> Bool {
 // API stubs
 // =============================================================================
 
-public abstract class NightUIPage extends IScriptable {
+public abstract class RuiPage extends IScriptable {
     protected func OnPageLoad(params: array<Variant>) -> Void {}
     protected func OnPageResume() -> Void {}
     protected func OnPagePause() -> Void {}
@@ -249,7 +249,7 @@ public abstract class NightUIPage extends IScriptable {
     protected func Back() -> Void {}
 }
 
-public abstract class NightUI {
+public abstract class Rui {
     public static func Open(modName: String) -> Void {}
     public static func OpenFullscreen(modName: String) -> Void {}
 }

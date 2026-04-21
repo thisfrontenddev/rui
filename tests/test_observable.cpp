@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include "runtime/Observable.hpp"
 
-using namespace NightUI;
+using namespace Rui;
 
 TEST_CASE("Observable: get and set", "[observable]") {
     Observable<int> obs(42);

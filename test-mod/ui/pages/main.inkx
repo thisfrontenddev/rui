@@ -1,6 +1,6 @@
-page TestMain("NightUI Test") {
+page TestMain("Rui Test") {
   <VStack padding={20} gap={12}>
-    <Text style="heading">NightUI Test Page</Text>
+    <Text style="heading">Rui Test Page</Text>
     <Text>If you can see this, the pipeline works.</Text>
     <Button id="test-btn">Click Me</Button>
     <HStack gap={8}>

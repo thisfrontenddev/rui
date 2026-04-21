@@ -180,14 +180,14 @@ inkHorizontalPanelWidget  (container — receives id, SetInteractive(true))
 ```
 
 The container widget is the one registered in `idMap` under the element's `id`
-attribute, so `NightUIOn` can attach `RegisterToCallback` to it.
+attribute, so `RuiOn` can attach `RegisterToCallback` to it.
 
 ### Expression Binding
 
 When `RenderElement` encounters an `ExpressionNode` child inside a `Text` element, it
 subscribes to the named observable:
 
-1. Call `NightUISystem::Get().GetOrCreateObservable(modName, expression)` to get or
+1. Call `RuiSystem::Get().GetOrCreateObservable(modName, expression)` to get or
    create the `Observable<string>`.
 2. If the observable already has a value, call `CallSetText` immediately with the
    current value.
@@ -210,14 +210,14 @@ obs->Subscribe([wh](const std::string& value) {
 });
 ```
 
-Before a re-render, `NightUISystem::ClearBindings(modName)` is called to drop all
+Before a re-render, `RuiSystem::ClearBindings(modName)` is called to drop all
 subscriptions so stale widget handles are not held.
 
 ### ID Map and `StoreWidgetIdMap`
 
 Every element that has an `id` attribute has its `WeakHandle` inserted into
 `RenderedPage::idMap` during rendering. After `RenderPage` returns,
-`RenderPageIntoWidget` calls `NightUISystem::StoreWidgetIdMap` to move this map into
-the `RegisteredMod::widgetIdMap`. Subsequent `NightUIGetWidgetByID` calls look up
-handles from this stored map, which is what allows `NightUIOn` in redscript to resolve
+`RenderPageIntoWidget` calls `RuiSystem::StoreWidgetIdMap` to move this map into
+the `RegisteredMod::widgetIdMap`. Subsequent `RuiGetWidgetByID` calls look up
+handles from this stored map, which is what allows `RuiOn` in redscript to resolve
 widget references after the render has completed.

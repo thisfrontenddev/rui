@@ -5,7 +5,7 @@
 #include <RED4ext/Scripting/IScriptable.hpp>
 #include <vector>
 
-namespace NightUI {
+namespace Rui {
 
 class InputManager {
 public:
@@ -26,4 +26,4 @@ private:
         std::vector<RED4ext::WeakHandle<RED4ext::IScriptable>>& out);
 };
 
-} // namespace NightUI
+} // namespace Rui

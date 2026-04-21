@@ -5,7 +5,7 @@
 #include <variant>
 #include "Token.hpp"
 
-namespace NightUI {
+namespace Rui {
 
 // Forward declarations
 struct ElementNode;
@@ -69,4 +69,4 @@ struct ParseResult {
     std::vector<std::string> errors;        // "file:line:col: message"
 };
 
-} // namespace NightUI
+} // namespace Rui

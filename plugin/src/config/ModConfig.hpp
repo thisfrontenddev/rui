@@ -2,7 +2,7 @@
 #include <string>
 #include <vector>
 
-namespace NightUI {
+namespace Rui {
 
 struct ModConfig {
     std::string mod;
@@ -19,4 +19,4 @@ struct ModConfig {
     static ModConfig Parse(const std::string& yaml);
 };
 
-} // namespace NightUI
+} // namespace Rui

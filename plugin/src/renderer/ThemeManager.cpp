@@ -3,7 +3,7 @@
 #include <RED4ext/Scripting/Stack.hpp>
 #include <RED4ext/Scripting/Utils.hpp>
 
-namespace NightUI {
+namespace Rui {
 
 ThemeManager& ThemeManager::Get() {
     static ThemeManager instance;
@@ -41,4 +41,4 @@ void ThemeManager::SetHardColor(RED4ext::IScriptable* widget,
     // Log warning: "hard-coded color won't follow theme changes"
 }
 
-} // namespace NightUI
+} // namespace Rui

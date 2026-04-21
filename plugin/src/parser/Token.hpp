@@ -3,7 +3,7 @@
 #include <string_view>
 #include <vector>
 
-namespace NightUI {
+namespace Rui {
 
 enum class TokenType {
     // Keywords
@@ -64,4 +64,4 @@ struct Token {
     SourceLocation loc;
 };
 
-} // namespace NightUI
+} // namespace Rui

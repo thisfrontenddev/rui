@@ -2,7 +2,7 @@
 #include "parser/Lexer.hpp"
 #include "parser/Parser.hpp"
 
-using namespace NightUI;
+using namespace Rui;
 
 static ParseResult ParseSource(const std::string& source) {
     auto lexResult = Lex(source);

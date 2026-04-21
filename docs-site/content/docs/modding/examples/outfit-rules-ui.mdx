@@ -49,8 +49,8 @@ Both buttons share the same callback — it increments a rule count:
 @addMethod(SubMenuPanelLogicController)
 protected cb func OnAddRuleClick(evt: ref<inkPointerEvent>) -> Bool {
     if evt.IsAction(n"click") {
-        let count = NightUIGetInt("OutfitRules", "ruleCount") + 1;
-        NightUISetInt("OutfitRules", "ruleCount", count);
+        let count = RuiGetInt("OutfitRules", "ruleCount") + 1;
+        RuiSetInt("OutfitRules", "ruleCount", count);
     }
 }
 ```
@@ -58,8 +58,8 @@ protected cb func OnAddRuleClick(evt: ref<inkPointerEvent>) -> Bool {
 Wired after render:
 
 ```swift
-NightUIOn(modName, "add-rule", n"OnClick", this, n"OnAddRuleClick");
-NightUIOn(modName, "edit-rule", n"OnClick", this, n"OnAddRuleClick");
+RuiOn(modName, "add-rule", n"OnClick", this, n"OnAddRuleClick");
+RuiOn(modName, "edit-rule", n"OnClick", this, n"OnAddRuleClick");
 ```
 
 ## What this demonstrates

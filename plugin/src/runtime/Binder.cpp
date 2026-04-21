@@ -4,7 +4,7 @@
 #include <RED4ext/Scripting/Stack.hpp>
 #include <RED4ext/Scripting/Utils.hpp>
 
-namespace NightUI {
+namespace Rui {
 
 namespace {
 void SetTextOnWidget(RED4ext::IScriptable* widget, const std::string& value) {
@@ -104,4 +104,4 @@ void Binder::UnbindAll() {
     subscriptions_.clear();
 }
 
-} // namespace NightUI
+} // namespace Rui

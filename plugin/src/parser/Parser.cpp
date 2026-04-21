@@ -1,7 +1,7 @@
 #include "Parser.hpp"
 #include <stdexcept>
 
-namespace NightUI {
+namespace Rui {
 
 namespace {
 
@@ -231,4 +231,4 @@ ParseResult Parse(const std::vector<Token>& tokens) {
     return state.Run();
 }
 
-} // namespace NightUI
+} // namespace Rui

@@ -1,6 +1,6 @@
-mod: "NightUITest"
+mod: "RuiTest"
 entryPage: "main"
 pages: "ui/pages/"
 inject:
   type: "hub-tab"
-  label: "NIGHTUI"
+  label: "RUI"

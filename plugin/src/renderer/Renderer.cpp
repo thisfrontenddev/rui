@@ -1,11 +1,11 @@
 #include "Renderer.hpp"
 #include "ThemeManager.hpp"
-#include "NightUI.hpp"
+#include "Rui.hpp"
 #include <RED4ext/RTTISystem.hpp>
 #include <RED4ext/Scripting/Stack.hpp>
 #include <RED4ext/Scripting/Utils.hpp>
 
-namespace NightUI {
+namespace Rui {
 
 namespace {
 
@@ -454,7 +454,7 @@ RED4ext::WeakHandle<RED4ext::IScriptable> RenderElement(
     auto typeIt = kTagToWidgetType.find(elem.tag);
     if (typeIt == kTagToWidgetType.end()) {
         ctx.sdk->logger->Warn(ctx.pluginHandle,
-            ("NightUI: Unknown element tag: " + elem.tag).c_str());
+            ("Rui: Unknown element tag: " + elem.tag).c_str());
         return {};
     }
 
@@ -462,7 +462,7 @@ RED4ext::WeakHandle<RED4ext::IScriptable> RenderElement(
     auto widgetHandle = AddChild(parent, typeIt->second, ctx);
     if (widgetHandle.Expired()) {
         ctx.sdk->logger->Error(ctx.pluginHandle,
-            ("NightUI: Failed to create widget: " + typeIt->second).c_str());
+            ("Rui: Failed to create widget: " + typeIt->second).c_str());
         return {};
     }
 
@@ -494,7 +494,7 @@ RED4ext::WeakHandle<RED4ext::IScriptable> RenderElement(
         } else if (auto* exprNode = std::get_if<std::unique_ptr<ExpressionNode>>(&child)) {
             // Bind expression to observable: {varName} in text content
             if (elem.tag == "Text" && !ctx.modName.empty()) {
-                auto* obs = NightUISystem::Get().GetOrCreateObservable(ctx.modName, (*exprNode)->expression);
+                auto* obs = RuiSystem::Get().GetOrCreateObservable(ctx.modName, (*exprNode)->expression);
                 if (obs) {
                     // Set initial text from observable
                     if (!obs->Get().empty()) {
@@ -530,7 +530,7 @@ RenderedPage RenderPage(const PageNode& page,
     RenderedPage result;
 
     if (!page.root) {
-        ctx.sdk->logger->Error(ctx.pluginHandle, "NightUI: Page has no root element");
+        ctx.sdk->logger->Error(ctx.pluginHandle, "Rui: Page has no root element");
         return result;
     }
 
@@ -538,4 +538,4 @@ RenderedPage RenderPage(const PageNode& page,
     return result;
 }
 
-} // namespace NightUI
+} // namespace Rui

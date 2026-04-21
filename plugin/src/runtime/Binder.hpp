@@ -7,7 +7,7 @@
 #include <functional>
 #include <vector>
 
-namespace NightUI {
+namespace Rui {
 
 // Forward declare to avoid circular include
 struct RenderedPage;
@@ -43,4 +43,4 @@ private:
     std::vector<Subscription> subscriptions_;
 };
 
-} // namespace NightUI
+} // namespace Rui

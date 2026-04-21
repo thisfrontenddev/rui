@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <algorithm>
 
-namespace NightUI {
+namespace Rui {
 
 using SubscriptionId = uint32_t;
 
@@ -108,4 +108,4 @@ private:
     SubscriptionId nextId_ = 1;
 };
 
-} // namespace NightUI
+} // namespace Rui

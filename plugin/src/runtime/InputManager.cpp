@@ -2,7 +2,7 @@
 #include <RED4ext/RTTISystem.hpp>
 #include <unordered_set>
 
-namespace NightUI {
+namespace Rui {
 
 static const std::unordered_set<std::string> kFocusableTags = {
     "Button", "IconButton", "Toggle", "Dropdown", "Slider", "TextInput"
@@ -57,14 +57,14 @@ void InputManager::WireNavigation(const ElementNode& ast,
     auto* navClass = rtti->GetClass("inkDiscreteNavigationController");
     if (!navClass) {
         ctx.sdk->logger->Warn(ctx.pluginHandle,
-            "NightUI: inkDiscreteNavigationController not found");
+            "Rui: inkDiscreteNavigationController not found");
         return;
     }
 
     ctx.sdk->logger->Info(ctx.pluginHandle,
-        ("NightUI: Wiring navigation for " + std::to_string(focusable.size()) + " focusable elements").c_str());
+        ("Rui: Wiring navigation for " + std::to_string(focusable.size()) + " focusable elements").c_str());
 
     // Navigation wiring will be implemented once we verify widget creation works in-game
 }
 
-} // namespace NightUI
+} // namespace Rui

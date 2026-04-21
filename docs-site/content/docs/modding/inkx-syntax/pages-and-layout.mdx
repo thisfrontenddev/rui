@@ -6,7 +6,7 @@ description: How to declare pages and compose layout containers in .inkx files.
 # Pages and Layout
 
 Every `.inkx` file is composed of one or more **page declarations**. Pages map directly to
-`inkWidget` subtrees that the NightUI runtime registers and can inject into Cyberpunk 2077's
+`inkWidget` subtrees that the Rui runtime registers and can inject into Cyberpunk 2077's
 widget hierarchy.
 
 ## Page Declaration
@@ -17,7 +17,7 @@ page PageName("Display Title") {
 }
 ```
 
-- `PageName` — the identifier used to reference this page from Redscript (e.g. `NightUI.OpenPage("PageName")`).
+- `PageName` — the identifier used to reference this page from Redscript (e.g. `Rui.OpenPage("PageName")`).
 - `"Display Title"` — the human-readable title exposed to the runtime and used by default tab labels.
 - The body must contain **exactly one root element**. Wrapping everything in a single layout container is the standard approach.
 
@@ -35,7 +35,7 @@ page MainMenu("Main Menu") {
 
 ## Layout Containers
 
-NightUI provides three first-class layout containers that mirror the underlying ink widget hierarchy.
+Rui provides three first-class layout containers that mirror the underlying ink widget hierarchy.
 
 ### VStack
 

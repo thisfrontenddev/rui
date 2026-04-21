@@ -1,6 +1,6 @@
 ---
 title: Adding a Widget Type
-description: Step-by-step guide for adding a new .inkx widget tag to NightUI, using a Divider widget as a worked example.
+description: Step-by-step guide for adding a new .inkx widget tag to Rui, using a Divider widget as a worked example.
 ---
 
 # Adding a Widget Type
@@ -13,7 +13,7 @@ opacity.
 
 ## Simple Widgets vs Compound Widgets
 
-NightUI has two categories of widget:
+Rui has two categories of widget:
 
 - **Simple widgets** map directly to a single ink type. The renderer creates one widget, applies
   attributes, and is done. `Rect`, `Text`, and `Image` are all simple.
@@ -85,12 +85,12 @@ page TestDivider("Divider Test") {
 }
 ```
 
-Deploy `NightUI.dll` and `NightUI.reds`, launch the game, open the test mod's page, and
+Deploy `Rui.dll` and `Rui.reds`, launch the game, open the test mod's page, and
 verify:
 
 - The default `Divider` renders as a thin cyan horizontal rule spanning ~600 px.
 - The second `Divider` respects the `width` and `opacity` overrides.
-- No error messages appear in RED4ext's log (`red4ext/logs/NightUI.log`).
+- No error messages appear in RED4ext's log (`red4ext/logs/Rui.log`).
 
 ### Step 4: Document in `widgets-reference.mdx`
 

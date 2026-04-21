@@ -2,7 +2,7 @@
 #include <cctype>
 #include <unordered_map>
 
-namespace NightUI {
+namespace Rui {
 
 namespace {
 
@@ -230,4 +230,4 @@ LexResult Lex(const std::string& source, const std::string& filename) {
     return state.Run();
 }
 
-} // namespace NightUI
+} // namespace Rui

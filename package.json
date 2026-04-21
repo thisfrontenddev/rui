@@ -1,13 +1,13 @@
 {
-  "name": "nightui",
+  "name": "rui",
   "version": "0.1.0",
   "private": true,
-  "description": "NightUI — declarative .inkx UI framework for Cyberpunk 2077 mods",
+  "description": "Rui — declarative .inkx UI framework for Cyberpunk 2077 mods",
   "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "dev": "pnpm --filter nightui-docs dev",
-    "build:docs": "pnpm --filter nightui-docs build",
-    "start:docs": "pnpm --filter nightui-docs start",
+    "dev": "pnpm --filter rui-docs dev",
+    "build:docs": "pnpm --filter rui-docs build",
+    "start:docs": "pnpm --filter rui-docs start",
     "configure:plugin": "cmake -S . -B build -G \"Visual Studio 17 2022\" -A x64",
     "build:plugin": "cmake --build build --config Release",
     "test:plugin": "ctest --test-dir build --output-on-failure"

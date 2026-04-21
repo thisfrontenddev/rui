@@ -3,7 +3,7 @@
 #include <RED4ext/GameStates.hpp>
 #include <RED4ext/Scripting/Functions.hpp>
 #include <RED4ext/Scripting/Stack.hpp>
-#include "NightUI.hpp"
+#include "Rui.hpp"
 
 // =============================================================================
 // Native functions exposed to redscript
@@ -25,7 +25,7 @@ static void NativeRenderPage(RED4ext::IScriptable* aContext,
 
     bool result = false;
     if (!parentHandle.Expired()) {
-        result = NightUI::RenderPageIntoWidget(
+        result = Rui::RenderPageIntoWidget(
             parentHandle.instance,
             modName.c_str(),
             pageName.c_str()
@@ -47,7 +47,7 @@ static void NativeGetModEntryPage(RED4ext::IScriptable* aContext,
     aFrame->code++;
 
     RED4ext::CString result("");
-    auto* mod = NightUI::NightUISystem::Get().GetMod(modName.c_str());
+    auto* mod = Rui::RuiSystem::Get().GetMod(modName.c_str());
     if (mod) {
         result = RED4ext::CString(mod->config.entryPage.c_str());
     }
@@ -64,7 +64,7 @@ static void NativeGetModCount(RED4ext::IScriptable* aContext,
 {
     aFrame->code++;
     if (aOut) {
-        *aOut = static_cast<int32_t>(NightUI::NightUISystem::Get().GetModNames().size());
+        *aOut = static_cast<int32_t>(Rui::RuiSystem::Get().GetModNames().size());
     }
 }
 
@@ -78,7 +78,7 @@ static void NativeGetModNameByIndex(RED4ext::IScriptable* aContext,
     aFrame->code++;
 
     if (aOut) {
-        auto names = NightUI::NightUISystem::Get().GetModNames();
+        auto names = Rui::RuiSystem::Get().GetModNames();
         if (index >= 0 && index < static_cast<int32_t>(names.size())) {
             *aOut = RED4ext::CString(names[index].c_str());
         } else {
@@ -97,7 +97,7 @@ static void NativeGetModLabel(RED4ext::IScriptable* aContext,
     aFrame->code++;
 
     if (aOut) {
-        auto* mod = NightUI::NightUISystem::Get().GetMod(modName.c_str());
+        auto* mod = Rui::RuiSystem::Get().GetMod(modName.c_str());
         if (mod && !mod->config.injectLabel.empty()) {
             *aOut = RED4ext::CString(mod->config.injectLabel.c_str());
         } else if (mod) {
@@ -119,7 +119,7 @@ static void NativeGetModIcon(RED4ext::IScriptable* aContext,
     aFrame->code++;
 
     if (aOut) {
-        auto* mod = NightUI::NightUISystem::Get().GetMod(modName.c_str());
+        auto* mod = Rui::RuiSystem::Get().GetMod(modName.c_str());
         if (mod && !mod->config.injectIcon.empty()) {
             *aOut = RED4ext::CString(mod->config.injectIcon.c_str());
         } else {
@@ -141,7 +141,7 @@ static void NativeSetString(RED4ext::IScriptable* aContext,
     RED4ext::GetParameter(aFrame, &value);
     aFrame->code++;
 
-    auto* obs = NightUI::NightUISystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
+    auto* obs = Rui::RuiSystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
     if (obs) {
         obs->Set(std::string(value.c_str()));
     }
@@ -160,7 +160,7 @@ static void NativeSetInt(RED4ext::IScriptable* aContext,
     RED4ext::GetParameter(aFrame, &value);
     aFrame->code++;
 
-    auto* obs = NightUI::NightUISystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
+    auto* obs = Rui::RuiSystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
     if (obs) {
         obs->Set(std::to_string(value));
     }
@@ -178,7 +178,7 @@ static void NativeGetWidgetByID(RED4ext::IScriptable* aContext,
     aFrame->code++;
 
     if (aOut) {
-        *aOut = NightUI::NightUISystem::Get().GetWidgetByID(modName.c_str(), widgetId.c_str());
+        *aOut = Rui::RuiSystem::Get().GetWidgetByID(modName.c_str(), widgetId.c_str());
     }
 }
 
@@ -192,7 +192,7 @@ static void NativeGetWidgetIDCount(RED4ext::IScriptable* aContext,
     aFrame->code++;
 
     if (aOut) {
-        *aOut = NightUI::NightUISystem::Get().GetWidgetIDCount(modName.c_str());
+        *aOut = Rui::RuiSystem::Get().GetWidgetIDCount(modName.c_str());
     }
 }
 
@@ -208,7 +208,7 @@ static void NativeGetWidgetIDByIndex(RED4ext::IScriptable* aContext,
     aFrame->code++;
 
     if (aOut) {
-        auto id = NightUI::NightUISystem::Get().GetWidgetIDByIndex(modName.c_str(), index);
+        auto id = Rui::RuiSystem::Get().GetWidgetIDByIndex(modName.c_str(), index);
         *aOut = RED4ext::CString(id.c_str());
     }
 }
@@ -225,7 +225,7 @@ static void NativeGetString(RED4ext::IScriptable* aContext,
     aFrame->code++;
 
     if (aOut) {
-        auto* obs = NightUI::NightUISystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
+        auto* obs = Rui::RuiSystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
         if (obs) {
             *aOut = RED4ext::CString(obs->Get().c_str());
         } else {
@@ -246,7 +246,7 @@ static void NativeGetInt(RED4ext::IScriptable* aContext,
     aFrame->code++;
 
     if (aOut) {
-        auto* obs = NightUI::NightUISystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
+        auto* obs = Rui::RuiSystem::Get().GetOrCreateObservable(modName.c_str(), name.c_str());
         if (obs && !obs->Get().empty()) {
             try { *aOut = std::stoi(obs->Get()); }
             catch (...) { *aOut = 0; }
@@ -263,7 +263,7 @@ static void PostRegisterTypes()
     RED4ext::CBaseFunction::Flags flags = {.isNative = true, .isStatic = true};
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUIRenderPage", "NightUIRenderPage", &NativeRenderPage);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiRenderPage", "RuiRenderPage", &NativeRenderPage);
         func->flags = flags;
         func->AddParam("whandle:inkWidget", "parentWidget");
         func->AddParam("String", "modName");
@@ -273,7 +273,7 @@ static void PostRegisterTypes()
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetModEntryPage", "NightUIGetModEntryPage", &NativeGetModEntryPage);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiGetModEntryPage", "RuiGetModEntryPage", &NativeGetModEntryPage);
         func->flags = flags;
         func->AddParam("String", "modName");
         func->SetReturnType("String");
@@ -281,14 +281,14 @@ static void PostRegisterTypes()
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetModCount", "NightUIGetModCount", &NativeGetModCount);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiGetModCount", "RuiGetModCount", &NativeGetModCount);
         func->flags = flags;
         func->SetReturnType("Int32");
         rtti->RegisterFunction(func);
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetModNameByIndex", "NightUIGetModNameByIndex", &NativeGetModNameByIndex);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiGetModNameByIndex", "RuiGetModNameByIndex", &NativeGetModNameByIndex);
         func->flags = flags;
         func->AddParam("Int32", "index");
         func->SetReturnType("String");
@@ -296,7 +296,7 @@ static void PostRegisterTypes()
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetModLabel", "NightUIGetModLabel", &NativeGetModLabel);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiGetModLabel", "RuiGetModLabel", &NativeGetModLabel);
         func->flags = flags;
         func->AddParam("String", "modName");
         func->SetReturnType("String");
@@ -304,7 +304,7 @@ static void PostRegisterTypes()
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetModIcon", "NightUIGetModIcon", &NativeGetModIcon);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiGetModIcon", "RuiGetModIcon", &NativeGetModIcon);
         func->flags = flags;
         func->AddParam("String", "modName");
         func->SetReturnType("String");
@@ -312,7 +312,7 @@ static void PostRegisterTypes()
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUISetString", "NightUISetString", &NativeSetString);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiSetString", "RuiSetString", &NativeSetString);
         func->flags = flags;
         func->AddParam("String", "modName");
         func->AddParam("String", "name");
@@ -321,7 +321,7 @@ static void PostRegisterTypes()
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUISetInt", "NightUISetInt", &NativeSetInt);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiSetInt", "RuiSetInt", &NativeSetInt);
         func->flags = flags;
         func->AddParam("String", "modName");
         func->AddParam("String", "name");
@@ -330,7 +330,7 @@ static void PostRegisterTypes()
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetString", "NightUIGetString", &NativeGetString);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiGetString", "RuiGetString", &NativeGetString);
         func->flags = flags;
         func->AddParam("String", "modName");
         func->AddParam("String", "name");
@@ -339,7 +339,7 @@ static void PostRegisterTypes()
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetInt", "NightUIGetInt", &NativeGetInt);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiGetInt", "RuiGetInt", &NativeGetInt);
         func->flags = flags;
         func->AddParam("String", "modName");
         func->AddParam("String", "name");
@@ -348,7 +348,7 @@ static void PostRegisterTypes()
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetWidgetByID", "NightUIGetWidgetByID", &NativeGetWidgetByID);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiGetWidgetByID", "RuiGetWidgetByID", &NativeGetWidgetByID);
         func->flags = flags;
         func->AddParam("String", "modName");
         func->AddParam("String", "widgetId");
@@ -357,7 +357,7 @@ static void PostRegisterTypes()
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetWidgetIDCount", "NightUIGetWidgetIDCount", &NativeGetWidgetIDCount);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiGetWidgetIDCount", "RuiGetWidgetIDCount", &NativeGetWidgetIDCount);
         func->flags = flags;
         func->AddParam("String", "modName");
         func->SetReturnType("Int32");
@@ -365,7 +365,7 @@ static void PostRegisterTypes()
     }
 
     {
-        auto* func = RED4ext::CGlobalFunction::Create("NightUIGetWidgetIDByIndex", "NightUIGetWidgetIDByIndex", &NativeGetWidgetIDByIndex);
+        auto* func = RED4ext::CGlobalFunction::Create("RuiGetWidgetIDByIndex", "RuiGetWidgetIDByIndex", &NativeGetWidgetIDByIndex);
         func->flags = flags;
         func->AddParam("String", "modName");
         func->AddParam("Int32", "index");
@@ -376,7 +376,7 @@ static void PostRegisterTypes()
 
 static void RegisterTypes()
 {
-    // No custom types to register — NightUI only uses global functions
+    // No custom types to register — Rui only uses global functions
 }
 
 // =============================================================================
@@ -391,9 +391,9 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle aHandle,
     {
     case RED4ext::v1::EMainReason::Load:
     {
-        NightUI::SetSdkContext(aHandle, aSdk);
-        aSdk->logger->Info(aHandle, "NightUI v0.1.0 loading...");
-        NightUI::NightUISystem::Get().Initialize();
+        Rui::SetSdkContext(aHandle, aSdk);
+        aSdk->logger->Info(aHandle, "Rui v0.1.0 loading...");
+        Rui::RuiSystem::Get().Initialize();
 
         // Register native functions via RTTI callbacks — they fire later when
         // the RTTI system is fully initialized (not during Load).
@@ -401,13 +401,13 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle aHandle,
         rtti->AddRegisterCallback(RegisterTypes);
         rtti->AddPostRegisterCallback(PostRegisterTypes);
 
-        aSdk->logger->Info(aHandle, "NightUI loaded successfully!");
+        aSdk->logger->Info(aHandle, "Rui loaded successfully!");
         break;
     }
     case RED4ext::v1::EMainReason::Unload:
     {
-        aSdk->logger->Info(aHandle, "NightUI unloading...");
-        NightUI::NightUISystem::Get().Shutdown();
+        aSdk->logger->Info(aHandle, "Rui unloading...");
+        Rui::RuiSystem::Get().Shutdown();
         break;
     }
     }
@@ -416,7 +416,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle aHandle,
 
 RED4EXT_C_EXPORT void RED4EXT_CALL Query(RED4ext::v1::PluginInfo* aInfo)
 {
-    aInfo->name = L"NightUI";
+    aInfo->name = L"Rui";
     aInfo->author = L"Modder";
     aInfo->version = RED4EXT_V1_SEMVER(0, 1, 0);
     aInfo->runtime = RED4EXT_V1_RUNTIME_VERSION_LATEST;

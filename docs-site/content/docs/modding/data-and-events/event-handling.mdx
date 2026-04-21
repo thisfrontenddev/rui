@@ -5,21 +5,21 @@ description: How to register event listeners on .inkx widgets and respond to use
 
 # Event Handling
 
-NightUI routes ink input events — clicks, hovers, presses — back to your Redscript controller through a single registration function. You declare which widget you're listening to, which event you care about, and what callback to invoke.
+Rui routes ink input events — clicks, hovers, presses — back to your Redscript controller through a single registration function. You declare which widget you're listening to, which event you care about, and what callback to invoke.
 
 ---
 
-## NightUIOn
+## RuiOn
 
 ```swift
-NightUIOn(modName: String, widgetId: String, event: String, target: ref<IScriptable>, callback: String) -> Void
+RuiOn(modName: String, widgetId: String, event: String, target: ref<IScriptable>, callback: String) -> Void
 ```
 
 ### Parameters
 
 | Parameter  | Type                 | Description |
 |------------|----------------------|-------------|
-| `modName`  | `String`             | Your mod's identifier. Must match the value used with `NightUIRenderPage`. |
+| `modName`  | `String`             | Your mod's identifier. Must match the value used with `RuiRenderPage`. |
 | `widgetId` | `String`             | The `id` attribute of the target widget in your `.inkx` template. Supports trailing wildcards (see below). |
 | `event`    | `String`             | The event name to listen for, e.g. `"OnClick"`. |
 | `target`   | `ref<IScriptable>`   | The Redscript object that owns the callback method — typically `this`. |
@@ -31,7 +31,7 @@ NightUIOn(modName: String, widgetId: String, event: String, target: ref<IScripta
 
 ### .inkx template
 
-Assign an `id` to any widget you want to listen to. The id is how NightUI locates the widget at registration time.
+Assign an `id` to any widget you want to listen to. The id is how Rui locates the widget at registration time.
 
 ```xml
 <Page id="settings-panel">
@@ -44,16 +44,16 @@ Assign an `id` to any widget you want to listen to. The id is how NightUI locate
 
 ### Controller
 
-Register listeners **after** a successful `NightUIRenderPage` call. The widget tree must exist before you can attach listeners to it.
+Register listeners **after** a successful `RuiRenderPage` call. The widget tree must exist before you can attach listeners to it.
 
 ```swift
 public class SettingsController extends inkGameController {
 
   protected cb func OnInitialize() -> Void {
-    let rendered = NightUIRenderPage("MyMod", "settings-panel");
+    let rendered = RuiRenderPage("MyMod", "settings-panel");
     if rendered {
-      NightUIOn("MyMod", "save-btn",   "OnClick", this, "OnSaveClicked");
-      NightUIOn("MyMod", "reset-btn",  "OnClick", this, "OnResetClicked");
+      RuiOn("MyMod", "save-btn",   "OnClick", this, "OnSaveClicked");
+      RuiOn("MyMod", "reset-btn",  "OnClick", this, "OnResetClicked");
     }
   }
 
@@ -97,13 +97,13 @@ All events deliver an `inkPointerEvent` to the callback. The most commonly used 
 
 ```swift
 // Matches: "rule-1", "rule-2", "rule-combat", "rule-passive", etc.
-NightUIOn("MyMod", "rule-*", "OnClick", this, "OnRuleClicked");
+RuiOn("MyMod", "rule-*", "OnClick", this, "OnRuleClicked");
 ```
 
 ```swift
 protected cb func OnRuleClicked(evt: inkPointerEvent) -> Bool {
   if evt.IsAction(n"click") {
-    // NightUI sets evt.GetTarget().GetName() to the matched widget id
+    // Rui sets evt.GetTarget().GetName() to the matched widget id
     let widgetId: CName = evt.GetTarget().GetName();
     // parse the id to determine which rule was clicked
   }
@@ -121,15 +121,15 @@ protected cb func OnRuleClicked(evt: inkPointerEvent) -> Bool {
 
 ## Timing: always register after render
 
-`NightUIOn` looks up the widget by id in the live widget tree. If the tree does not yet exist, or has been rebuilt by a second `NightUIRenderPage` call, the registration is silently dropped.
+`RuiOn` looks up the widget by id in the live widget tree. If the tree does not yet exist, or has been rebuilt by a second `RuiRenderPage` call, the registration is silently dropped.
 
 The correct pattern is always:
 
 ```swift
-let rendered = NightUIRenderPage("MyMod", "my-page");
+let rendered = RuiRenderPage("MyMod", "my-page");
 if rendered {
-  NightUIOn("MyMod", "my-btn", "OnClick", this, "OnMyBtnClicked");
+  RuiOn("MyMod", "my-btn", "OnClick", this, "OnMyBtnClicked");
 }
 ```
 
-If you call `NightUIRenderPage` again (for example after a data-driven layout change), re-register all listeners immediately afterward — the previous registrations do not survive a re-render.
+If you call `RuiRenderPage` again (for example after a data-driven layout change), re-register all listeners immediately afterward — the previous registrations do not survive a re-render.

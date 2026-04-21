@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include "config/ModConfig.hpp"
 
-using namespace NightUI;
+using namespace Rui;
 
 TEST_CASE("ModConfig: parse minimal YAML", "[config]") {
     std::string yaml = R"(

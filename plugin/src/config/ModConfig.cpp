@@ -2,7 +2,7 @@
 #include <sstream>
 #include <algorithm>
 
-namespace NightUI {
+namespace Rui {
 
 static std::string Trim(const std::string& s) {
     auto start = s.find_first_not_of(" \t\r\n\"");
@@ -54,4 +54,4 @@ ModConfig ModConfig::Parse(const std::string& yaml) {
     return config;
 }
 
-} // namespace NightUI
+} // namespace Rui

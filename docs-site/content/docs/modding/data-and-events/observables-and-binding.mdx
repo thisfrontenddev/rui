@@ -1,24 +1,24 @@
 ---
 title: Observables & Binding
-description: How to set, read, and bind reactive data values to UI elements in NightUI.
+description: How to set, read, and bind reactive data values to UI elements in Rui.
 ---
 
 # Observables & Binding
 
-NightUI's data layer is built on named observables — typed values stored in a C++ singleton that persist for the lifetime of the game session. Your Redscript controller reads and writes these values through a small API, and your `.inkx` template binds to them by name. When a value changes, any widget bound to it updates automatically.
+Rui's data layer is built on named observables — typed values stored in a C++ singleton that persist for the lifetime of the game session. Your Redscript controller reads and writes these values through a small API, and your `.inkx` template binds to them by name. When a value changes, any widget bound to it updates automatically.
 
 ---
 
 ## Setting values
 
-Use `NightUISetString` and `NightUISetInt` to write a value into the observable store. Both functions are keyed by a `modName` + `name` pair, so your values are namespaced per mod and cannot collide with other mods.
+Use `RuiSetString` and `RuiSetInt` to write a value into the observable store. Both functions are keyed by a `modName` + `name` pair, so your values are namespaced per mod and cannot collide with other mods.
 
 ```swift
 // Write a string value
-NightUISetString("MyMod", "playerStatus", "WANTED");
+RuiSetString("MyMod", "playerStatus", "WANTED");
 
 // Write an integer value
-NightUISetInt("MyMod", "wantedLevel", 3);
+RuiSetInt("MyMod", "wantedLevel", 3);
 ```
 
 Both calls are fire-and-forget. If a widget is currently bound to that name, it re-renders immediately on the game thread.
@@ -27,11 +27,11 @@ Both calls are fire-and-forget. If a widget is currently bound to that name, it 
 
 ## Reading values
 
-Use `NightUIGetString` and `NightUIGetInt` to read the current value back from the store.
+Use `RuiGetString` and `RuiGetInt` to read the current value back from the store.
 
 ```swift
-let status: String = NightUIGetString("MyMod", "playerStatus");
-let level: Int32   = NightUIGetInt("MyMod", "wantedLevel");
+let status: String = RuiGetString("MyMod", "playerStatus");
+let level: Int32   = RuiGetInt("MyMod", "wantedLevel");
 ```
 
 These are synchronous reads. They return the current value in the store, or an empty string / `0` if the key has never been written.
@@ -40,7 +40,7 @@ These are synchronous reads. They return the current value in the store, or an e
 
 ## Binding in .inkx
 
-Reference a stored value inside any `Text` element's content using curly-brace syntax: `{varName}`. The name inside the braces must match the `name` argument you pass to `NightUISetString` or `NightUISetInt` — the `modName` prefix is implicit from the page's owning mod.
+Reference a stored value inside any `Text` element's content using curly-brace syntax: `{varName}`. The name inside the braces must match the `name` argument you pass to `RuiSetString` or `RuiSetInt` — the `modName` prefix is implicit from the page's owning mod.
 
 ```xml
 <Page id="hud-overlay">
@@ -51,28 +51,28 @@ Reference a stored value inside any `Text` element's content using curly-brace s
 </Page>
 ```
 
-Bindings are resolved at render time and kept live. You do not need to redraw the page after calling `NightUISetString` — the subscribed widgets update themselves.
+Bindings are resolved at render time and kept live. You do not need to redraw the page after calling `RuiSetString` — the subscribed widgets update themselves.
 
 ---
 
 ## Initialization pattern
 
-Because `NightUIGetString` returns an empty string for keys that have never been written, you can use that as a first-run sentinel to set defaults without overwriting values that survived a menu close/reopen.
+Because `RuiGetString` returns an empty string for keys that have never been written, you can use that as a first-run sentinel to set defaults without overwriting values that survived a menu close/reopen.
 
 ```swift
-@wrapMethod(NightUIController)
+@wrapMethod(RuiController)
 protected cb func OnInitialize() -> Void {
   wrappedMethod();
 
   // Only set defaults on first initialization, not on every menu open
-  if Equals(NightUIGetString("MyMod", "playerStatus"), "") {
-    NightUISetString("MyMod", "playerStatus", "CLEAN");
-    NightUISetInt("MyMod", "wantedLevel", 0);
+  if Equals(RuiGetString("MyMod", "playerStatus"), "") {
+    RuiSetString("MyMod", "playerStatus", "CLEAN");
+    RuiSetInt("MyMod", "wantedLevel", 0);
   }
 }
 ```
 
-On subsequent menu opens the values are already in the store, so `NightUIGetString` returns the previously written value and the defaults are skipped. See [State Persistence](./state-persistence) for why this matters.
+On subsequent menu opens the values are already in the store, so `RuiGetString` returns the previously written value and the defaults are skipped. See [State Persistence](./state-persistence) for why this matters.
 
 ---
 
@@ -82,14 +82,14 @@ Understanding the underlying machinery helps when debugging unexpected update be
 
 **Storage.** Each named observable is an `Observable<String>` (even integers are coerced to string for storage) held in a C++ singleton. The singleton is created once when the game loads and is never destroyed during a session.
 
-**Subscription.** When `NightUIRenderPage` processes a `.inkx` template and encounters a `{varName}` binding, it subscribes the target ink widget to that `Observable<String>`. The subscription stores a raw pointer to the widget.
+**Subscription.** When `RuiRenderPage` processes a `.inkx` template and encounters a `{varName}` binding, it subscribes the target ink widget to that `Observable<String>`. The subscription stores a raw pointer to the widget.
 
-**Updates.** When `NightUISetString` (or `NightUISetInt`, which serializes to string internally) is called, the observable notifies all subscribers. Each subscriber calls `SetText` on its ink widget via RTTI — the same mechanism the game uses internally — so no Redscript reflection is involved in the hot path.
+**Updates.** When `RuiSetString` (or `RuiSetInt`, which serializes to string internally) is called, the observable notifies all subscribers. Each subscriber calls `SetText` on its ink widget via RTTI — the same mechanism the game uses internally — so no Redscript reflection is involved in the hot path.
 
-**Re-render cleanup.** Before `NightUIRenderPage` builds a new widget tree it calls `ClearBindings` on the current page. This drops all existing `Observable` subscriptions and prevents stale widgets from receiving updates after they have been removed from the tree.
+**Re-render cleanup.** Before `RuiRenderPage` builds a new widget tree it calls `ClearBindings` on the current page. This drops all existing `Observable` subscriptions and prevents stale widgets from receiving updates after they have been removed from the tree.
 
 ```
-NightUIRenderPage("MyMod", "hud-overlay")
+RuiRenderPage("MyMod", "hud-overlay")
   └── ClearBindings()            // drop all subscriptions for this page
   └── parse .inkx template
   └── for each {varName} found:
@@ -97,4 +97,4 @@ NightUIRenderPage("MyMod", "hud-overlay")
         call SetText(currentValue) via RTTI  // render initial value
 ```
 
-Because subscriptions are cleared on every render, it is safe to call `NightUIRenderPage` multiple times — each call starts with a clean subscription set.
+Because subscriptions are cleared on every render, it is safe to call `RuiRenderPage` multiple times — each call starts with a clean subscription set.

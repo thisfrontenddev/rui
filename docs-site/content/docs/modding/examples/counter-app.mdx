@@ -1,6 +1,6 @@
 ---
 title: Counter App
-description: NightUITest walkthrough — click counter with status toggle.
+description: RuiTest walkthrough — click counter with status toggle.
 ---
 
 This is the built-in test mod that demonstrates the full interactive loop: click → handler → observable update → widget text change.
@@ -10,9 +10,9 @@ This is the built-in test mod that demonstrates the full interactive loop: click
 `test-mod/ui/pages/main.inkx`:
 
 ```xml
-page TestMain("NightUI Test") {
+page TestMain("Rui Test") {
   <VStack padding={20} gap={12}>
-    <Text style="heading">NightUI Test Page</Text>
+    <Text style="heading">Rui Test Page</Text>
     <Text>If you can see this, the pipeline works.</Text>
     <Button id="test-btn">Click Me</Button>
     <HStack gap={8}>
@@ -31,15 +31,15 @@ Two observables are bound: `{status}` and `{counter}`.
 
 ## The config
 
-`test-mod/nightui.yml`:
+`test-mod/rui.yml`:
 
 ```yaml
-mod: "NightUITest"
+mod: "RuiTest"
 entryPage: "main"
 pages: "ui/pages/"
 inject:
   type: "hub-tab"
-  label: "NIGHTUI"
+  label: "RUI"
 ```
 
 ## The redscript handler
@@ -50,13 +50,13 @@ The click callback reads the current counter, increments it, and toggles the sta
 @addMethod(SubMenuPanelLogicController)
 protected cb func OnTestButtonClick(evt: ref<inkPointerEvent>) -> Bool {
     if evt.IsAction(n"click") {
-        let count = NightUIGetInt("NightUITest", "counter") + 1;
-        NightUISetInt("NightUITest", "counter", count);
+        let count = RuiGetInt("RuiTest", "counter") + 1;
+        RuiSetInt("RuiTest", "counter", count);
 
         if count % 2 == 0 {
-            NightUISetString("NightUITest", "status", "Online");
+            RuiSetString("RuiTest", "status", "Online");
         } else {
-            NightUISetString("NightUITest", "status", "Offline");
+            RuiSetString("RuiTest", "status", "Offline");
         }
     }
 }
@@ -65,7 +65,7 @@ protected cb func OnTestButtonClick(evt: ref<inkPointerEvent>) -> Bool {
 The handler is wired after rendering:
 
 ```swift
-NightUIOn(modName, "test-btn", n"OnClick", this, n"OnTestButtonClick");
+RuiOn(modName, "test-btn", n"OnClick", this, n"OnTestButtonClick");
 ```
 
 ## What this demonstrates
@@ -74,5 +74,5 @@ NightUIOn(modName, "test-btn", n"OnClick", this, n"OnTestButtonClick");
 - Text style presets (`style="heading"`)
 - Data binding (`{status}`, `{counter}`)
 - Button interactivity (OnClick → callback)
-- Read-modify-write observable pattern (`NightUIGetInt` → increment → `NightUISetInt`)
+- Read-modify-write observable pattern (`RuiGetInt` → increment → `RuiSetInt`)
 - State persistence (counter survives menu close/reopen)

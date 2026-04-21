@@ -11,7 +11,7 @@
 #include "runtime/Observable.hpp"
 #include "runtime/Binder.hpp"
 
-namespace NightUI {
+namespace Rui {
 
 // Global SDK context -- set once during Load, used by renderer and logging
 void SetSdkContext(RED4ext::v1::PluginHandle handle, const RED4ext::v1::Sdk* sdk);
@@ -33,11 +33,11 @@ struct RegisteredMod {
     std::unordered_map<std::string, RED4ext::WeakHandle<RED4ext::IScriptable>> widgetIdMap;
 };
 
-class NightUISystem {
+class RuiSystem {
 public:
-    static NightUISystem& Get();
+    static RuiSystem& Get();
 
-    // Scan for nightui.yml files in the game's mod directories
+    // Scan for rui.yml files in the game's mod directories
     void Initialize();
     void Shutdown();
 
@@ -79,9 +79,9 @@ public:
     std::string GetWidgetIDByIndex(const std::string& modName, int32_t index);
 
 private:
-    NightUISystem() = default;
+    RuiSystem() = default;
     std::unordered_map<std::string, RegisteredMod> mods_;
     bool initialized_ = false;
 };
 
-} // namespace NightUI
+} // namespace Rui

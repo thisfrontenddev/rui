@@ -1,6 +1,6 @@
 ---
 title: Building from Source
-description: How to clone, configure, and build NightUI from source using CMake and Visual Studio 2022.
+description: How to clone, configure, and build Rui from source using CMake and Visual Studio 2022.
 ---
 
 # Building from Source
@@ -25,8 +25,8 @@ Both are fetched into CMake's build cache and do not appear in the source tree.
 ## Clone
 
 ```bash
-git clone https://github.com/your-org/nightui.git
-cd nightui
+git clone https://github.com/your-org/rui.git
+cd rui
 ```
 
 ---
@@ -52,8 +52,8 @@ After a successful `Release` build, two artifacts are produced:
 
 | Path | Description |
 |------|-------------|
-| `build/plugin/Release/NightUI.dll` | The RED4ext plugin that loads into the game |
-| `build/tests/Release/NightUITests.exe` | The Catch2 unit test runner |
+| `build/plugin/Release/Rui.dll` | The RED4ext plugin that loads into the game |
+| `build/tests/Release/RuiTests.exe` | The Catch2 unit test runner |
 
 ---
 
@@ -64,13 +64,13 @@ Copy the two outputs to your Cyberpunk 2077 install. The default GOG path is
 
 ```
 # Plugin DLL
-<game root>\red4ext\plugins\NightUI\NightUI.dll
+<game root>\red4ext\plugins\Rui\Rui.dll
 
 # Redscript bindings
-<game root>\r6\scripts\NightUI\NightUI.reds
+<game root>\r6\scripts\Rui\Rui.reds
 ```
 
-The `.reds` file lives at `redscript/NightUI.reds` in the repository and does not need to be
+The `.reds` file lives at `redscript/Rui.reds` in the repository and does not need to be
 built — copy it directly.
 
 ---
@@ -78,14 +78,14 @@ built — copy it directly.
 ## Project Layout
 
 ```
-nightui/
+rui/
 ├── CMakeLists.txt              — Root build definition; declares FetchContent deps
 ├── plugin/
 │   ├── CMakeLists.txt
 │   └── src/
 │       ├── Main.cpp            — RED4ext plugin entry point (OnLoad / OnUnload)
-│       ├── NightUI.hpp         — Public plugin API and NightUISystem singleton
-│       ├── NightUI.cpp
+│       ├── Rui.hpp         — Public plugin API and RuiSystem singleton
+│       ├── Rui.cpp
 │       ├── config/
 │       │   ├── ModConfig.hpp   — Per-mod config file loader (JSON)
 │       │   └── ModConfig.cpp
@@ -102,7 +102,7 @@ nightui/
 │           ├── Binder.hpp / Binder.cpp     — Redscript ↔ C++ property binding
 │           └── InputManager.hpp / InputManager.cpp
 ├── redscript/
-│   └── NightUI.reds            — Redscript API exposed to mod authors
+│   └── Rui.reds            — Redscript API exposed to mod authors
 ├── tests/
 │   ├── CMakeLists.txt
 │   ├── test_main.cpp           — Catch2 session entry point
@@ -111,10 +111,10 @@ nightui/
 │   ├── test_observable.cpp
 │   └── test_config.cpp
 ├── test-mod/                   — Minimal real mod used for in-game smoke tests
-│   ├── nightui.yml
+│   ├── rui.yml
 │   └── ui/pages/main.inkx
 ├── test-mod-2/                 — Second test mod exercising multi-mod isolation
-│   ├── nightui.yml
+│   ├── rui.yml
 │   └── ui/pages/main.inkx
 └── docs-site/                  — This documentation site
 ```

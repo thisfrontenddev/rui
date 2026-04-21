@@ -1,6 +1,6 @@
-add_library(NightUI SHARED
+add_library(Rui SHARED
     src/Main.cpp
-    src/NightUI.cpp
+    src/Rui.cpp
     src/parser/Lexer.cpp
     src/parser/Parser.cpp
     src/config/ModConfig.cpp
@@ -10,15 +10,15 @@ add_library(NightUI SHARED
     src/runtime/Binder.cpp
 )
 
-target_include_directories(NightUI PRIVATE
+target_include_directories(Rui PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
-target_link_libraries(NightUI PRIVATE
+target_link_libraries(Rui PRIVATE
     RED4ext.SDK
 )
 
-set_target_properties(NightUI PROPERTIES
-    OUTPUT_NAME "NightUI"
+set_target_properties(Rui PROPERTIES
+    OUTPUT_NAME "Rui"
     SUFFIX ".dll"
 )
