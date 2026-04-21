@@ -21,7 +21,7 @@ Syntax highlighting below uses `swift` as the closest available match for redscr
 native func RuiRenderPage(parentWidget: wref<inkWidget>, modName: String, pageName: String) -> Bool
 ```
 
-Parses the named `.inkx` page for the given mod (or returns a cached parse), renders it into
+Parses the named `.rui` page for the given mod (or returns a cached parse), renders it into
 `parentWidget` as a subtree of native Ink widgets, and stores the resulting widget-ID map for
 subsequent lookups via `RuiGetWidgetByID`.
 
@@ -32,7 +32,7 @@ Any existing children of `parentWidget` are **not** cleared automatically — ca
 |-----------|------|-------------|
 | `parentWidget` | `wref<inkWidget>` | The compound widget that will receive the rendered subtree. Must be a valid `inkCompoundWidget`. |
 | `modName` | `String` | The mod identifier matching the `mod` field in `rui.yml`. |
-| `pageName` | `String` | The page file to render, without the `.inkx` extension. |
+| `pageName` | `String` | The page file to render, without the `.rui` extension. |
 
 **Returns** `true` if rendering succeeded and at least one root widget was created; `false` if the
 page file was not found, failed to parse, or `parentWidget` was null.
@@ -183,7 +183,7 @@ rendered page update immediately.
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `modName` | `String` | The mod identifier. |
-| `name` | `String` | The observable key. Must match the binding name used in the `.inkx` file. |
+| `name` | `String` | The observable key. Must match the binding name used in the `.rui` file. |
 | `value` | `String` | The new string value. |
 
 **Example**
@@ -273,7 +273,7 @@ RuiSetInt("MyMod", "counter", current + 1);
 ## Widget Lookup
 
 After a successful `RuiRenderPage` call, the plugin stores a map of every widget that was
-assigned an `id` attribute in the `.inkx` file. These functions provide access to that map.
+assigned an `id` attribute in the `.rui` file. These functions provide access to that map.
 
 ### RuiGetWidgetByID
 
@@ -281,13 +281,13 @@ assigned an `id` attribute in the `.inkx` file. These functions provide access t
 native func RuiGetWidgetByID(modName: String, widgetId: String) -> wref<inkWidget>
 ```
 
-Looks up a rendered widget by its `.inkx` `id` attribute. The returned reference is a weak
+Looks up a rendered widget by its `.rui` `id` attribute. The returned reference is a weak
 handle — check `IsDefined(widget)` before use.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `modName` | `String` | The mod identifier. |
-| `widgetId` | `String` | The `id` string from the `.inkx` element, e.g. `"test-btn"`. |
+| `widgetId` | `String` | The `id` string from the `.rui` element, e.g. `"test-btn"`. |
 
 **Returns** A `wref<inkWidget>` pointing to the live widget, or an expired handle if the id was
 not found or the widget has been destroyed.
@@ -391,4 +391,4 @@ RuiOn("MyMod", "edit-*", n"OnClick", this, n"OnEditClicked");
 ```
 
 The wildcard form is particularly useful for data-driven lists where rows have IDs like
-`"edit-0"`, `"edit-1"`, etc. — each generated from a counter in the `.inkx` file.
+`"edit-0"`, `"edit-1"`, etc. — each generated from a counter in the `.rui` file.

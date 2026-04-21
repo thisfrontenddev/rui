@@ -1,11 +1,11 @@
 ---
 title: Adding a Widget Type
-description: Step-by-step guide for adding a new .inkx widget tag to Rui, using a Divider widget as a worked example.
+description: Step-by-step guide for adding a new .rui widget tag to Rui, using a Divider widget as a worked example.
 ---
 
 # Adding a Widget Type
 
-This guide walks through adding a new `.inkx` element tag end-to-end. The example adds a
+This guide walks through adding a new `.rui` element tag end-to-end. The example adds a
 `Divider` widget — a full-width horizontal rule rendered as a thin rectangle with reduced
 opacity.
 
@@ -70,9 +70,9 @@ Callers can still override `width`, `height`, and `opacity` via attributes becau
 If you want the defaults to act as fallbacks (attribute wins), reorder so the `Divider` block
 runs before `ApplyCommonAttributes`.
 
-### Step 3: Test In-Game with a Test `.inkx`
+### Step 3: Test In-Game with a Test `.rui`
 
-Add the new tag to `test-mod/ui/pages/main.inkx` and hot-reload the plugin:
+Add the new tag to `test-mod/ui/pages/main.rui` and hot-reload the plugin:
 
 ```xml
 page TestDivider("Divider Test") {
@@ -94,7 +94,7 @@ verify:
 
 ### Step 4: Document in `widgets-reference.mdx`
 
-Add an entry to `docs-site/content/docs/inkx-syntax/widgets-reference.mdx` under the
+Add an entry to `docs-site/content/docs/rui-syntax/widgets-reference.mdx` under the
 appropriate section (for a shape-like widget, add it under **Shape Widgets**):
 
 ```text

@@ -250,7 +250,7 @@ PageNode* RuiSystem::GetOrParsePage(const std::string& modName, const std::strin
     }
 
     // Parse from file
-    auto filePath = mod.basePath / mod.config.pagesDir / (pageName + ".inkx");
+    auto filePath = mod.basePath / mod.config.pagesDir / (pageName + ".rui");
     if (!std::filesystem::exists(filePath)) return nullptr;
 
     std::ifstream file(filePath);

@@ -5,9 +5,9 @@ description: RuiTest walkthrough — click counter with status toggle.
 
 This is the built-in test mod that demonstrates the full interactive loop: click → handler → observable update → widget text change.
 
-## The .inkx page
+## The .rui page
 
-`test-mod/ui/pages/main.inkx`:
+`test-mod/ui/pages/main.rui`:
 
 ```xml
 page TestMain("Rui Test") {
@@ -70,7 +70,7 @@ RuiOn(modName, "test-btn", n"OnClick", this, n"OnTestButtonClick");
 
 ## What this demonstrates
 
-- `.inkx` rendering (VStack, HStack, Text, Button)
+- `.rui` rendering (VStack, HStack, Text, Button)
 - Text style presets (`style="heading"`)
 - Data binding (`{status}`, `{counter}`)
 - Button interactivity (OnClick → callback)

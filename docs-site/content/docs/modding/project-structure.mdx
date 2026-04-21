@@ -15,14 +15,14 @@ Cyberpunk 2077/
         rui.yml           # registration config — required
         ui/
           pages/
-            main.inkx         # entry page
-            settings.inkx     # additional page
-            detail.inkx
+            main.rui         # entry page
+            settings.rui     # additional page
+            detail.rui
           components/
-            RuleRow.inkx      # reusable component
-            StatusBadge.inkx
+            RuleRow.rui      # reusable component
+            StatusBadge.rui
           styles/
-            theme.inkx        # named style definitions
+            theme.rui        # named style definitions
 ```
 
 The `ui/` subdirectory structure (`pages/`, `components/`, `styles/`) matches what you declare in `rui.yml`. You can use different names if you update the corresponding fields — but the layout above is the convention and what all Rui examples use.
@@ -58,8 +58,8 @@ inject:
 | Field | Required | Type | Description |
 |---|---|---|---|
 | `mod` | Yes | String | Unique mod identifier. Used as the key for all `RuiSetString`, `RuiSetInt`, and `RuiOn` calls. Must be unique across all installed Rui mods. |
-| `entryPage` | Yes | String | Page name to render when the mod's UI is opened. Resolved against the `pages` directory — `"main"` loads `ui/pages/main.inkx`. |
-| `pages` | Yes | String | Path to the pages directory, relative to `rui.yml`. All `.inkx` files in this directory are available to the navigator. |
+| `entryPage` | Yes | String | Page name to render when the mod's UI is opened. Resolved against the `pages` directory — `"main"` loads `ui/pages/main.rui`. |
+| `pages` | Yes | String | Path to the pages directory, relative to `rui.yml`. All `.rui` files in this directory are available to the navigator. |
 | `components` | No | String | Path to the components directory, relative to `rui.yml`. Components here are importable via `import MyComponent from "./components/MyComponent"`. |
 | `styles` | No | String | Path to the styles directory, relative to `rui.yml`. Style definitions here are available to all pages and components in the mod. |
 | `inject.type` | Yes | String | Where to inject the mod's UI entry point. See [Injection types](#injection-types) below. |
@@ -124,9 +124,9 @@ If `entryPage` points to a file that does not exist, Rui logs an error when the 
 
 ## File naming conventions
 
-- Page files use lowercase kebab-case: `main.inkx`, `rules-editor.inkx`, `rule-detail.inkx`
-- Component files use PascalCase matching the component name: `RuleRow.inkx`, `StatusBadge.inkx`
-- Style files use lowercase kebab-case: `theme.inkx`, `list-styles.inkx`
+- Page files use lowercase kebab-case: `main.rui`, `rules-editor.rui`, `rule-detail.rui`
+- Component files use PascalCase matching the component name: `RuleRow.rui`, `StatusBadge.rui`
+- Style files use lowercase kebab-case: `theme.rui`, `list-styles.rui`
 - The redscript file conventionally matches the mod name: `MyMod.reds`
 
 These are conventions, not enforced rules. Rui resolves files by the paths you declare in `rui.yml`, not by name patterns.

@@ -1,11 +1,11 @@
 ---
 title: Grammar Specification
-description: Formal BNF grammar for .inkx, AST node types, and a complete annotated example.
+description: Formal BNF grammar for .rui, AST node types, and a complete annotated example.
 ---
 
 # Grammar Specification
 
-This page is the authoritative reference for the `.inkx` file format. It documents the
+This page is the authoritative reference for the `.rui` file format. It documents the
 formal grammar, the AST node types the parser produces, and a complete worked example.
 
 ---
@@ -74,7 +74,7 @@ The parser produces a tree of the following node types. All nodes carry a `span`
 
 ### `FileNode`
 
-Root of every parsed `.inkx` file.
+Root of every parsed `.rui` file.
 
 | Field   | Type         | Description                        |
 |---------|--------------|------------------------------------|
@@ -136,7 +136,7 @@ A discriminated union of the four value kinds.
 
 ---
 
-## Complete .inkx Example
+## Complete .rui Example
 
 The following file demonstrates all major language features in one self-contained page.
 Line-by-line annotations follow the code block.
@@ -207,4 +207,4 @@ page HudOverlay("HUD Overlay") {
 8. `Text("")` with an empty positional string is valid; the controller updates it via
    `(GetWidget("toastMessage") as inkTextWidget).SetText(message)`.
 9. `Button` is a compound widget macro — it expands to the three-node subtree described in
-   the [Widgets Reference](/docs/inkx-syntax/widgets-reference).
+   the [Widgets Reference](/docs/rui-syntax/widgets-reference).

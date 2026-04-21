@@ -182,7 +182,7 @@ protected cb func OnAddRuleClick(evt: ref<inkPointerEvent>) -> Bool {
     }
 }
 
-// --- Render a mod's entry page via C++ .inkx renderer ---
+// --- Render a mod's entry page via C++ .rui renderer ---
 
 @addMethod(SubMenuPanelLogicController)
 private func RenderRuiMod(parent: ref<inkCompoundWidget>, modName: String) {
@@ -217,7 +217,7 @@ private func RenderRuiMod(parent: ref<inkCompoundWidget>, modName: String) {
     }
     if !success {
         let errorText = new inkText();
-        errorText.SetText("Rui: failed to render " + modName + "/" + entryPage + ".inkx");
+        errorText.SetText("Rui: failed to render " + modName + "/" + entryPage + ".rui");
         errorText.SetFontFamily("base\\gameplay\\gui\\fonts\\raj\\raj.inkfontfamily", n"Regular");
         errorText.SetFontSize(24);
         errorText.SetHorizontalAlignment(textHorizontalAlignment.Center);

@@ -109,9 +109,9 @@ TEST_CASE("Lexer: arrow operator", "[lexer]") {
 }
 
 TEST_CASE("Lexer: source location tracking", "[lexer]") {
-    auto result = Lex("page\n  <Text>", "test.inkx");
+    auto result = Lex("page\n  <Text>", "test.rui");
     REQUIRE(result.errors.empty());
-    REQUIRE(result.tokens[0].loc.file == "test.inkx");
+    REQUIRE(result.tokens[0].loc.file == "test.rui");
     REQUIRE(result.tokens[0].loc.line == 1);
     // <Text> is on line 2
     REQUIRE(result.tokens[1].loc.line == 2);

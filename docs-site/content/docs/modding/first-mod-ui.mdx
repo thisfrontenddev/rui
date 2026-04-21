@@ -39,7 +39,7 @@ inject:
 ```
 
 - `mod` — the unique identifier Rui uses internally. Must be unique across all installed Rui mods.
-- `entryPage` — which page file to render when the tab is selected. `"main"` maps to `ui/pages/main.inkx`.
+- `entryPage` — which page file to render when the tab is selected. `"main"` maps to `ui/pages/main.rui`.
 - `pages` — path to the pages directory, relative to this `rui.yml` file.
 - `inject.type` — `hub-tab` injects a tab into the in-game hub menu (the same menu that contains Backpack, Cyberware, and Stats).
 - `inject.label` — the tab label shown in the menu bar.
@@ -48,17 +48,17 @@ inject:
 
 ## Step 3 — Create the page
 
-Create the directory `r6/rui/MyFirstMod/ui/pages/` and then create `main.inkx` inside it:
+Create the directory `r6/rui/MyFirstMod/ui/pages/` and then create `main.rui` inside it:
 
 ```
 r6/rui/MyFirstMod/
   rui.yml
   ui/
     pages/
-      main.inkx       <-- create this
+      main.rui       <-- create this
 ```
 
-Paste the following into `main.inkx`:
+Paste the following into `main.rui`:
 
 ```xml
 page Main("My First Mod") {
@@ -139,7 +139,7 @@ Cyberpunk 2077/
         rui.yml
         ui/
           pages/
-            main.inkx
+            main.rui
     scripts/
       MyFirstMod/
         MyFirstMod.reds
@@ -157,7 +157,7 @@ Cyberpunk 2077/
 
 If the tab does not appear, check `red4ext/logs/red4ext.log` for a line that says `Registered mod: MyFirstMod`. If it's missing, confirm `rui.yml` is in the right location and that Rui loaded without errors.
 
-If the tab appears but the page is blank or shows an error, check that `ui/pages/main.inkx` exists at the right path relative to `rui.yml`.
+If the tab appears but the page is blank or shows an error, check that `ui/pages/main.rui` exists at the right path relative to `rui.yml`.
 
 ---
 

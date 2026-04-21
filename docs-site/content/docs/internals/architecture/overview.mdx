@@ -6,7 +6,7 @@ description: How Rui's C++ plugin and redscript layer fit together, and how data
 # Architecture Overview
 
 Rui is a two-layer system. The lower layer is a **C++ RED4ext plugin** that owns all
-native work: scanning for mods, parsing `.inkx` source files, managing observables, and
+native work: scanning for mods, parsing `.rui` source files, managing observables, and
 driving the ink widget renderer through RTTI calls. The upper layer is a single
 **redscript file** (`Rui.reds`) that hooks into the game's existing UI controllers
 to inject tabs, create content panels, and wire callbacks — with every heavy operation
@@ -20,7 +20,7 @@ delegated back to the C++ layer via native function calls.
 rui.yml ──► RuiSystem.Initialize()
                 └─► RegisteredMod { config, basePath }
 
-.inkx file ──► Lexer ──► tokens ──► Parser ──► PageNode (AST)
+.rui file ──► Lexer ──► tokens ──► Parser ──► PageNode (AST)
                                                    │
                                                    ▼
                                           Renderer.RenderPage()
@@ -53,7 +53,7 @@ user click ──► engine event ──► callback fires in redscript
 | Component | Language | Location | Responsibility |
 |---|---|---|---|
 | `RuiSystem` | C++ | `plugin/src/Rui.hpp` | Singleton; owns `mods_` map of `RegisteredMod`; entry point for all native calls |
-| `Lexer` | C++ | `plugin/src/parser/Lexer.hpp` | Tokenises `.inkx` source into a flat `Token` list |
+| `Lexer` | C++ | `plugin/src/parser/Lexer.hpp` | Tokenises `.rui` source into a flat `Token` list |
 | `Parser` | C++ | `plugin/src/parser/Parser.hpp` | Recursive-descent; produces a `PageNode` AST from the token list |
 | `Renderer` | C++ | `plugin/src/renderer/Renderer.hpp` | Walks the AST; creates ink widgets via RTTI; populates `idMap` |
 | `ModConfig` | C++ | `plugin/src/config/ModConfig.hpp` | YAML parser for `rui.yml`; holds mod metadata and inject settings |

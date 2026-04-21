@@ -21,7 +21,7 @@ Cyberpunk 2077/
         rui.yml        <-- this file
         ui/
           pages/
-            main.inkx
+            main.rui
 ```
 
 The subdirectory name (e.g. `MyMod`) is used as a fallback identifier by the file system scan,
@@ -73,7 +73,7 @@ entryPage: "main"
 ```
 
 **Required.** The page that Rui renders when a player first opens this mod's UI. The value
-must match the filename of an `.inkx` file inside the `pages` directory, without the `.inkx`
+must match the filename of an `.rui` file inside the `pages` directory, without the `.rui`
 extension.
 
 | | |
@@ -94,7 +94,7 @@ this field explicitly.
 pages: "ui/pages/"
 ```
 
-**Required.** The path to the directory containing this mod's `.inkx` page files, relative to
+**Required.** The path to the directory containing this mod's `.rui` page files, relative to
 the mod's root directory (the folder that contains `rui.yml`).
 
 | | |
@@ -104,7 +104,7 @@ the mod's root directory (the folder that contains `rui.yml`).
 | Example | `pages: "ui/pages/"` |
 
 The trailing slash is optional but conventional. The plugin resolves page files by appending
-`<pageName>.inkx` to this path.
+`<pageName>.rui` to this path.
 
 ---
 

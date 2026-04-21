@@ -1,6 +1,6 @@
 ---
 title: Event Handling
-description: How to register event listeners on .inkx widgets and respond to user interaction.
+description: How to register event listeners on .rui widgets and respond to user interaction.
 ---
 
 # Event Handling
@@ -20,7 +20,7 @@ RuiOn(modName: String, widgetId: String, event: String, target: ref<IScriptable>
 | Parameter  | Type                 | Description |
 |------------|----------------------|-------------|
 | `modName`  | `String`             | Your mod's identifier. Must match the value used with `RuiRenderPage`. |
-| `widgetId` | `String`             | The `id` attribute of the target widget in your `.inkx` template. Supports trailing wildcards (see below). |
+| `widgetId` | `String`             | The `id` attribute of the target widget in your `.rui` template. Supports trailing wildcards (see below). |
 | `event`    | `String`             | The event name to listen for, e.g. `"OnClick"`. |
 | `target`   | `ref<IScriptable>`   | The Redscript object that owns the callback method — typically `this`. |
 | `callback` | `String`             | Name of the method on `target` to invoke. The method must accept a single `inkPointerEvent` parameter. |
@@ -29,7 +29,7 @@ RuiOn(modName: String, widgetId: String, event: String, target: ref<IScriptable>
 
 ## Basic click handler example
 
-### .inkx template
+### .rui template
 
 Assign an `id` to any widget you want to listen to. The id is how Rui locates the widget at registration time.
 

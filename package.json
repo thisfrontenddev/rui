@@ -2,7 +2,7 @@
   "name": "rui",
   "version": "0.1.0",
   "private": true,
-  "description": "Rui — declarative .inkx UI framework for Cyberpunk 2077 mods",
+  "description": "Rui — declarative .rui UI framework for Cyberpunk 2077 mods",
   "packageManager": "pnpm@9.15.0",
   "scripts": {
     "dev": "pnpm --filter rui-docs dev",

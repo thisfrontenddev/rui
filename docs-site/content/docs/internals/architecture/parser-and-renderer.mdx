@@ -1,11 +1,11 @@
 ---
 title: Parser and Renderer
-description: How .inkx source is tokenised, parsed into an AST, and then walked by the renderer to produce a live ink widget tree.
+description: How .rui source is tokenised, parsed into an AST, and then walked by the renderer to produce a live ink widget tree.
 ---
 
 # Parser and Renderer
 
-The parser pipeline converts raw `.inkx` text into an abstract syntax tree. The renderer
+The parser pipeline converts raw `.rui` text into an abstract syntax tree. The renderer
 then walks that tree, creating real ink widgets through RTTI calls and wiring any data
 bindings to observables.
 
@@ -14,7 +14,7 @@ bindings to observables.
 ## Parser Pipeline
 
 ```
-.inkx source
+.rui source
      │
      ▼
   Lex()  ──► LexResult { tokens, errors }
@@ -129,7 +129,7 @@ anonymous namespace of `Renderer.cpp` — no ink widget headers are included dir
 
 ### Tag Dispatch: `kTagToWidgetType`
 
-The `kTagToWidgetType` map translates `.inkx` tag names to the RTTI class names used
+The `kTagToWidgetType` map translates `.rui` tag names to the RTTI class names used
 in `AddChild`:
 
 | Tag | Ink Widget Type |

@@ -1,17 +1,17 @@
 ---
 title: Introduction
-description: Rui is a declarative .inkx UI framework for Cyberpunk 2077 mods that renders directly to native Ink widgets.
+description: Rui is a declarative .rui UI framework for Cyberpunk 2077 mods that renders directly to native Ink widgets.
 ---
 
 ## What is Rui?
 
-Rui is a RED4ext C++ plugin that gives Cyberpunk 2077 mod authors a declarative UI layer. Instead of constructing `inkWidget` trees by hand in redscript — allocating widgets, setting properties, wiring controllers — you describe your UI in `.inkx` files using a JSX-like component syntax, and Rui builds, renders, and manages the widget tree at runtime.
+Rui is a RED4ext C++ plugin that gives Cyberpunk 2077 mod authors a declarative UI layer. Instead of constructing `inkWidget` trees by hand in redscript — allocating widgets, setting properties, wiring controllers — you describe your UI in `.rui` files using a JSX-like component syntax, and Rui builds, renders, and manages the widget tree at runtime.
 
 Everything renders to real Ink widgets that inherit the game's active theme automatically. If the player switches to Johnny Silverhand's palette mid-mission, your UI recolors with it. If they run a HUD color mod, your widgets follow. No extra work on your end.
 
 ## What it does
 
-**Declarative layout.** Pages are component trees — `VStack`, `HStack`, `Text`, `Button`, `ScrollArea`, and more — described in `.inkx` files. You describe the structure; Rui builds the `inkCompoundWidget` hierarchy.
+**Declarative layout.** Pages are component trees — `VStack`, `HStack`, `Text`, `Button`, `ScrollArea`, and more — described in `.rui` files. You describe the structure; Rui builds the `inkCompoundWidget` hierarchy.
 
 **Hub tab injection.** Declare `inject: type: hub-tab` in your `rui.yml` and Rui injects a tab into the in-game hub menu automatically. Multiple mods can each inject their own tab and coexist without conflicts.
 
@@ -34,10 +34,10 @@ If you're building a simple two-field settings page, Native Settings UI may be e
 
 ## How it works
 
-Rui processes `.inkx` files through a pipeline that ends in native Ink widgets:
+Rui processes `.rui` files through a pipeline that ends in native Ink widgets:
 
 ```
-.inkx files
+.rui files
     │
     ▼
 Lexer (tokenizes source into tokens)
@@ -60,7 +60,7 @@ The C++ plugin handles parsing and rendering. Redscript handles data binding, ev
 
 **At mod load time**, Rui reads every `r6/rui/*/rui.yml` and registers the mod's metadata (name, entry page, inject config).
 
-**At tab selection time**, Rui parses the requested `.inkx` page, renders it into a canvas widget injected into the hub screen, and returns a populated `idMap` so redscript can wire up event handlers.
+**At tab selection time**, Rui parses the requested `.rui` page, renders it into a canvas widget injected into the hub screen, and returns a populated `idMap` so redscript can wire up event handlers.
 
 **At runtime**, observable updates propagate through the Binder: `RuiSetString("MyMod", "status", "Online")` finds every widget bound to `{status}` in MyMod's rendered page and calls `SetText` on it directly.
 

@@ -167,7 +167,7 @@ struct RegisteredMod {
     ModConfig   config;       // parsed rui.yml fields
     std::filesystem::path basePath;
 
-    // Parsed .inkx ASTs keyed by page name — populated on first render
+    // Parsed .rui ASTs keyed by page name — populated on first render
     std::unordered_map<std::string, std::unique_ptr<PageNode>> pageCache;
 
     // Named reactive values keyed by observable name
@@ -185,7 +185,7 @@ struct RegisteredMod {
 | Method | Purpose |
 |---|---|
 | `Initialize()` | Scans game mod directories for `rui.yml`, calls `RegisterMod` for each |
-| `GetOrParsePage(modName, pageName)` | Returns cached `PageNode*` or parses `.inkx` on first access |
+| `GetOrParsePage(modName, pageName)` | Returns cached `PageNode*` or parses `.rui` on first access |
 | `GetOrCreateObservable(modName, name)` | Returns existing `Observable<string>*` or inserts a new one |
 | `ClearBindings(modName)` | Calls `binder.Clear()` — used before re-rendering to drop stale subscriptions |
 | `StoreWidgetIdMap(modName, idMap)` | Moves the `idMap` produced by the renderer into the mod's `widgetIdMap` |

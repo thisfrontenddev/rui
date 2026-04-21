@@ -3,7 +3,7 @@
 ## Completed
 
 - [x] Native bridge (RED4ext C++ plugin, RTTI registration)
-- [x] .inkx parser (lexer, parser, AST)
+- [x] .rui parser (lexer, parser, AST)
 - [x] Renderer (AST to ink widgets via RTTI)
 - [x] Hub tab injection (dynamic multi-mod tabs)
 - [x] Multi-mod support (auto-scan, index-based API)

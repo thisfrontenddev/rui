@@ -5,7 +5,7 @@ description: How to set, read, and bind reactive data values to UI elements in R
 
 # Observables & Binding
 
-Rui's data layer is built on named observables — typed values stored in a C++ singleton that persist for the lifetime of the game session. Your Redscript controller reads and writes these values through a small API, and your `.inkx` template binds to them by name. When a value changes, any widget bound to it updates automatically.
+Rui's data layer is built on named observables — typed values stored in a C++ singleton that persist for the lifetime of the game session. Your Redscript controller reads and writes these values through a small API, and your `.rui` template binds to them by name. When a value changes, any widget bound to it updates automatically.
 
 ---
 
@@ -38,7 +38,7 @@ These are synchronous reads. They return the current value in the store, or an e
 
 ---
 
-## Binding in .inkx
+## Binding in .rui
 
 Reference a stored value inside any `Text` element's content using curly-brace syntax: `{varName}`. The name inside the braces must match the `name` argument you pass to `RuiSetString` or `RuiSetInt` — the `modName` prefix is implicit from the page's owning mod.
 
@@ -82,7 +82,7 @@ Understanding the underlying machinery helps when debugging unexpected update be
 
 **Storage.** Each named observable is an `Observable<String>` (even integers are coerced to string for storage) held in a C++ singleton. The singleton is created once when the game loads and is never destroyed during a session.
 
-**Subscription.** When `RuiRenderPage` processes a `.inkx` template and encounters a `{varName}` binding, it subscribes the target ink widget to that `Observable<String>`. The subscription stores a raw pointer to the widget.
+**Subscription.** When `RuiRenderPage` processes a `.rui` template and encounters a `{varName}` binding, it subscribes the target ink widget to that `Observable<String>`. The subscription stores a raw pointer to the widget.
 
 **Updates.** When `RuiSetString` (or `RuiSetInt`, which serializes to string internally) is called, the observable notifies all subscribers. Each subscriber calls `SetText` on its ink widget via RTTI — the same mechanism the game uses internally — so no Redscript reflection is involved in the hot path.
 
@@ -91,7 +91,7 @@ Understanding the underlying machinery helps when debugging unexpected update be
 ```
 RuiRenderPage("MyMod", "hud-overlay")
   └── ClearBindings()            // drop all subscriptions for this page
-  └── parse .inkx template
+  └── parse .rui template
   └── for each {varName} found:
         subscribe widget → Observable<String>[varName]
         call SetText(currentValue) via RTTI  // render initial value
