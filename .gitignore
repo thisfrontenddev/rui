@@ -9,3 +9,6 @@ node_modules/
 
 # Local Claude Code project rules (not shared)
 CLAUDE.md
+
+# Superpowers brainstorming skill output — local-only design scratch
+docs/superpowers/
