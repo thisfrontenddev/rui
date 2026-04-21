@@ -24,10 +24,10 @@ State is exposed from redscript as observables; the renderer re-renders bound te
 ├── plugin/         RED4ext C++ plugin — parser, renderer, RTTI bridge
 ├── redscript/      Rui.reds — redscript-side API and mod registration helpers
 ├── tests/          Catch2 unit tests (lexer, parser, config, observable)
-├── docs/           Fumadocs documentation site (pnpm workspace)
+├── web/            Fumadocs-powered site (docs + landing, pnpm workspace)
 ├── ROADMAP.md      Completed milestones and next features
 ├── CMakeLists.txt  Plugin build entry point
-└── package.json    Workspace scripts (docs + plugin tasks)
+└── package.json    Workspace scripts (web + plugin tasks)
 ```
 
 ## Getting started
@@ -39,12 +39,12 @@ State is exposed from redscript as observables; the renderer re-renders bound te
 - **CMake 3.20+** (bundled with VS 2022)
 - **Cyberpunk 2077** with [RED4ext](https://docs.red4ext.com/) installed
 
-### Docs site
+### Site (landing + docs)
 
 ```sh
 corepack pnpm install
-corepack pnpm dev          # http://localhost:3000/docs
-corepack pnpm build:docs   # static build
+corepack pnpm dev         # http://localhost:3000 (docs at /docs)
+corepack pnpm build:web   # static build
 ```
 
 ### Plugin
@@ -59,13 +59,13 @@ The built plugin goes to `build/plugin/Release/rui.dll`. Drop it into `<Cyberpun
 
 ## Documentation
 
-The full docs live under [`docs/content/docs/`](./docs/content/docs/) and render at `/docs` when the dev server is running. Good entry points:
+The full docs live under [`web/content/docs/`](./web/content/docs/) and render at `/docs` when the dev server is running. Good entry points:
 
-- [`modding/installation.mdx`](./docs/content/docs/modding/installation.mdx) — install Rui and set up your first mod folder
-- [`modding/first-mod-ui.mdx`](./docs/content/docs/modding/first-mod-ui.mdx) — end-to-end walkthrough
-- [`modding/rui-syntax/`](./docs/content/docs/modding/rui-syntax/) — grammar, widgets, styling, attributes
-- [`modding/data-and-events/`](./docs/content/docs/modding/data-and-events/) — observables, bindings, click handlers
-- [`internals/`](./docs/content/docs/internals/) — architecture and contributor notes
+- [`modding/installation.mdx`](./web/content/docs/modding/installation.mdx) — install Rui and set up your first mod folder
+- [`modding/first-mod-ui.mdx`](./web/content/docs/modding/first-mod-ui.mdx) — end-to-end walkthrough
+- [`modding/rui-syntax/`](./web/content/docs/modding/rui-syntax/) — grammar, widgets, styling, attributes
+- [`modding/data-and-events/`](./web/content/docs/modding/data-and-events/) — observables, bindings, click handlers
+- [`internals/`](./web/content/docs/internals/) — architecture and contributor notes
 
 ## License
 

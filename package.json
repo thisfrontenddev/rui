@@ -5,9 +5,9 @@
   "description": "Rui — declarative .rui UI framework for Cyberpunk 2077 mods",
   "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "dev": "pnpm --filter rui-docs dev",
-    "build:docs": "pnpm --filter rui-docs build",
-    "start:docs": "pnpm --filter rui-docs start",
+    "dev": "pnpm --filter rui-web dev",
+    "build:web": "pnpm --filter rui-web build",
+    "start:web": "pnpm --filter rui-web start",
     "configure:plugin": "cmake -S . -B build -G \"Visual Studio 17 2022\" -A x64",
     "build:plugin": "cmake --build build --config Release",
     "test:plugin": "ctest --test-dir build --output-on-failure"
