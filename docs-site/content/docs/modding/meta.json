@@ -1,0 +1,11 @@
+{
+  "pages": [
+    "installation",
+    "first-mod-ui",
+    "project-structure",
+    "inkx-syntax",
+    "data-and-events",
+    "api-reference",
+    "examples"
+  ]
+}

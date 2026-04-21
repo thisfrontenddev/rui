@@ -1,11 +1,9 @@
 {
   "pages": [
-    "...getting-started",
-    "...inkx-syntax",
-    "...data-and-events",
-    "...api-reference",
-    "...architecture",
-    "...contributing",
-    "...examples"
+    "---Modding---",
+    "index",
+    "...modding",
+    "---Internals---",
+    "...internals"
   ]
 }

@@ -1,1 +1,8 @@
 build/
+.superpowers/
+
+# Node / Next.js
+node_modules/
+.next/
+.source/
+.turbo/
