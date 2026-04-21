@@ -7,13 +7,22 @@ description: How to build and run Rui's Catch2 unit test suite, filter tests, an
 
 ## Running the Full Suite
 
-Build and run in one step:
+The one-liner — builds `RuiTests` (incrementally, so it's fast after the
+first run) and invokes ctest:
 
 ```bash
-cmake --build build --config Release && build/plugin/tests/Release/RuiTests.exe
+pnpm test:plugin
 ```
 
-Or, if you have already built, run the executable directly:
+Equivalent to running the two commands yourself:
+
+```bash
+cmake --build build --config Release --target RuiTests
+ctest --test-dir build -C Release --output-on-failure
+```
+
+Or, if you want the raw Catch2 output instead of the ctest summary, run the
+built executable directly:
 
 ```bash
 build/plugin/tests/Release/RuiTests.exe
@@ -21,12 +30,26 @@ build/plugin/tests/Release/RuiTests.exe
 
 ### Expected Output
 
-A passing run produces 136 assertions across 29 test cases:
+A passing ctest run reports 29 individual test cases:
+
+```
+100% tests passed, 0 tests failed out of 29
+```
+
+Running the executable directly gives the Catch2 assertion count:
 
 ```
 ===============================================================================
 All tests passed (136 assertions in 29 test cases)
 ```
+
+### Why two ways?
+
+Each `TEST_CASE` in the source files is registered with ctest individually
+(via Catch2's `catch_discover_tests` helper), so `ctest` can filter,
+parallelize, and report per-test pass/fail — good for CI. The raw
+executable still works for interactive debugging and name-level filtering
+via Catch2's own CLI.
 
 ---
 

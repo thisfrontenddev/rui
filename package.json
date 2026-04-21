@@ -10,7 +10,7 @@
     "start:web": "pnpm --filter rui-web start",
     "configure:plugin": "cmake -S . -B build -G \"Visual Studio 17 2022\" -A x64",
     "build:plugin": "cmake --build build --config Release",
-    "test:plugin": "ctest --test-dir build --output-on-failure"
+    "test:plugin": "cmake --build build --config Release --target RuiTests && ctest --test-dir build -C Release --output-on-failure"
   },
   "engines": {
     "node": ">=20"

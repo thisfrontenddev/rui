@@ -23,4 +23,8 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(Catch2)
 
+# Enable CTest so `catch_discover_tests()` in plugin/tests/CMakeLists.txt
+# registers each TEST_CASE as an individual ctest entry.
+enable_testing()
+
 add_subdirectory(plugin)
