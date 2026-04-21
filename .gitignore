@@ -6,3 +6,6 @@ node_modules/
 .next/
 .source/
 .turbo/
+
+# Local Claude Code project rules (not shared)
+CLAUDE.md
