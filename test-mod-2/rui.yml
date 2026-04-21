@@ -1,6 +1,0 @@
-mod: "OutfitRules"
-entryPage: "main"
-pages: "ui/pages/"
-inject:
-  type: "hub-tab"
-  label: "OUTFITS"
