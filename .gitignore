@@ -7,8 +7,8 @@ node_modules/
 .source/
 .turbo/
 
-# Local Claude Code project rules (not shared)
-CLAUDE.md
+# Local Claude Code project rules (not shared — use CLAUDE.local.md for user-specific rules)
+CLAUDE.local.md
 
 # Superpowers brainstorming skill output — local-only design scratch
 docs/superpowers/
